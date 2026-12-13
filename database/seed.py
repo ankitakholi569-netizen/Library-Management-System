@@ -659,6 +659,65 @@ def _seed_z_reports(db):
     db.flush()
     logger.info("  Seeded Daily Z-Report entries (Zero Audit Variance).")
 
+def _ensure_student_account_member_and_loans(db):
+    """Ensures the seeded student login user (rohit_student) has a matching Member profile and sample loans."""
+    rohit_member = db.scalar(select(Member).where(Member.email == "rohit.k@student.college.edu"))
+    if not rohit_member:
+        rohit_member = db.scalar(select(Member).where(Member.usn == "1RV22CS091"))
+    if not rohit_member:
+        rohit_member = Member(
+            usn="1RV22CS091",
+            name="Rohit Kumar",
+            department="CSE",
+            semester=5,
+            membership_type="Student",
+            email="rohit.k@student.college.edu",
+            phone="9880055091",
+            status="Active",
+        )
+        db.add(rohit_member)
+        db.flush()
+
+    existing_active = db.scalars(
+        select(Loan).where(
+            Loan.member_id == rohit_member.id,
+            Loan.status.in_(["Borrowed", "Overdue"]),
+        )
+    ).all()
+    if len(existing_active) == 0:
+        today = date.today()
+        available_books = db.scalars(select(Book).where(Book.available_copies > 0).limit(2)).all()
+        if len(available_books) >= 1:
+            b1 = available_books[0]
+            l1 = Loan(
+                book_id=b1.id,
+                member_id=rohit_member.id,
+                borrow_date=today - timedelta(days=5),
+                due_date=today + timedelta(days=9),
+                status="Borrowed",
+                fine_amount=0.0,
+                fine_paid=False,
+                processed_by="rahul_catalog",
+            )
+            b1.borrow_copy()
+            db.add(l1)
+        if len(available_books) >= 2:
+            b2 = available_books[1]
+            l2 = Loan(
+                book_id=b2.id,
+                member_id=rohit_member.id,
+                borrow_date=today - timedelta(days=20),
+                due_date=today - timedelta(days=6),
+                status="Overdue",
+                fine_amount=30.0,
+                fine_paid=False,
+                processed_by="rahul_catalog",
+            )
+            b2.borrow_copy()
+            db.add(l2)
+        db.flush()
+
+
 def seed_database():
     """
     Seeds production-ready sample records across all modules.
@@ -672,6 +731,7 @@ def seed_database():
         _seed_books(db)
         _seed_members(db)
         _seed_loans(db)
+        _ensure_student_account_member_and_loans(db)
         _seed_shifts_and_payroll(db)
         _seed_quality_logs(db)
         _seed_stock_ledger(db)

@@ -17,16 +17,17 @@ from PySide6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QHeaderView, QLineEdit,
     QComboBox, QDialog, QFormLayout, QSpinBox,
     QMessageBox, QFrame, QDialogButtonBox, QAbstractItemView,
-    QSplitter, QTabWidget, QSizePolicy,
+    QSplitter, QTabWidget, QSizePolicy, QMenu,
 )
 from PySide6.QtCore import Qt, QTimer, QRegularExpression
-from PySide6.QtGui import QColor, QFont, QRegularExpressionValidator
+from PySide6.QtGui import QColor, QFont, QRegularExpressionValidator, QAction
 
 from services.library_service import (
     get_all_members, get_member_by_id, get_member_departments,
     add_member, update_member, delete_member, get_member_loan_history,
 )
 from services.search_service import search_members
+from services.role_service import resolve_persona, PERSONA_CIRCULATION
 from services.logger_service import get_logger
 
 logger = get_logger("gui.members_widget")
@@ -246,7 +247,9 @@ class MembersWidget(QWidget):
         root.setContentsMargins(24, 20, 24, 16)
         root.setSpacing(14)
 
-        # ── Header ────────────────────────────────────────────────────────────
+        persona = resolve_persona(self.current_user)
+
+        # ── Header & Unified Top Action Bar ───────────────────────────────────
         hdr = QHBoxLayout()
         tb = QVBoxLayout(); tb.setSpacing(2)
         t = QLabel("Member Directory")
@@ -256,15 +259,56 @@ class MembersWidget(QWidget):
         tb.addWidget(t); tb.addWidget(s)
         hdr.addLayout(tb); hdr.addStretch()
 
-        self.add_btn     = QPushButton("+ Register Member"); self.add_btn.setStyleSheet(_BTN_SUCCESS)
-        self.refresh_btn = QPushButton("Refresh");           self.refresh_btn.setStyleSheet("padding:8px 14px;border-radius:6px;")
-        hdr.addWidget(self.add_btn); hdr.addWidget(self.refresh_btn)
+        # Single Top Action Bar (No Refresh; merged controls)
+        action_bar = QHBoxLayout(); action_bar.setSpacing(8)
+
+        self.add_btn = QPushButton("➕ Register Member")
+        self.add_btn.setStyleSheet(_BTN_SUCCESS)
+        self.add_btn.setToolTip("Register a new student, faculty, or staff member")
+        action_bar.addWidget(self.add_btn)
+
+        self.manage_btn = QPushButton("⚙️ Member Actions ▾" if persona == PERSONA_CIRCULATION else "⚙️ Manage Selected ▾")
+        self.manage_btn.setStyleSheet("background-color:#0F172A;color:#fff;font-weight:700;padding:8px 16px;border-radius:6px;border:none;")
+        self.manage_btn.setToolTip("Edit, suspend/activate, or delete the selected member")
+        self.manage_menu = QMenu(self)
+        self.manage_menu.setStyleSheet("""
+            QMenu { background-color:#FFFFFF; border:1px solid #CBD5E1; border-radius:8px; padding:6px; }
+            QMenu::item { padding:8px 18px; border-radius:4px; font-weight:600; color:#0F172A; }
+            QMenu::item:selected { background-color:#EFF6FF; color:#2563EB; }
+        """)
+
+        act_edit = QAction("✏️  Edit Selected Member", self)
+        act_edit.triggered.connect(self._edit_selected)
+        self.manage_menu.addAction(act_edit)
+
+        if persona == PERSONA_CIRCULATION:
+            # Circulation Staff: merge Edit, Delete, and Suspend / Active into one combined menu
+            act_status = QAction("🔄  Suspend / Activate Member", self)
+            act_status.triggered.connect(self._toggle_status)
+            self.manage_menu.addAction(act_status)
+
+        self.manage_menu.addSeparator()
+        act_delete = QAction("🗑️  Delete Selected Member", self)
+        act_delete.triggered.connect(self._delete_selected)
+        self.manage_menu.addAction(act_delete)
+        self.manage_btn.setMenu(self.manage_menu)
+        action_bar.addWidget(self.manage_btn)
+
+        if persona != PERSONA_CIRCULATION:
+            # Admin: Edit + Delete merged in Manage Selected; Suspend/Activate aligned in same top action bar
+            self.suspend_btn = QPushButton("🔄 Suspend / Activate")
+            self.suspend_btn.setStyleSheet(_BTN_WARN)
+            self.suspend_btn.setToolTip("Toggle selected member status between Active and Suspended")
+            self.suspend_btn.clicked.connect(self._toggle_status)
+            action_bar.addWidget(self.suspend_btn)
+
+        hdr.addLayout(action_bar)
         root.addLayout(hdr)
 
         # ── Search + Filter bar ───────────────────────────────────────────────
         fbar = QHBoxLayout(); fbar.setSpacing(10)
         self.search_box = QLineEdit()
-        self.search_box.setPlaceholderText("Search by Name, USN, Email or Phone...")
+        self.search_box.setPlaceholderText("🔍 Search by Name, USN, Email or Phone...")
         self.search_box.setStyleSheet("padding:8px 12px;border-radius:6px;border:1.5px solid #E2E8F0;font-size:13px;")
         self.search_box.textChanged.connect(lambda: self._search_timer.start(250))
         fbar.addWidget(self.search_box, 4)
@@ -300,6 +344,7 @@ class MembersWidget(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.currentItemChanged.connect(self._on_row_changed)
@@ -313,22 +358,18 @@ class MembersWidget(QWidget):
 
         root.addWidget(splitter)
 
-        # ── Bottom action bar ─────────────────────────────────────────────────
+        # ── Clean Status Footer (No action buttons below) ──────────────────────
         bbar = QHBoxLayout(); bbar.setSpacing(10)
         self.count_lbl = QLabel("0 members")
-        self.count_lbl.setStyleSheet("color:#64748B;font-size:12px;")
-        bbar.addWidget(self.count_lbl); bbar.addStretch()
-        self.edit_btn    = QPushButton("Edit Selected");     self.edit_btn.setStyleSheet(_BTN_PRIMARY)
-        self.delete_btn  = QPushButton("Delete Selected");   self.delete_btn.setStyleSheet(_BTN_DANGER)
-        self.suspend_btn = QPushButton("Suspend / Activate"); self.suspend_btn.setStyleSheet(_BTN_WARN)
-        bbar.addWidget(self.edit_btn); bbar.addWidget(self.delete_btn); bbar.addWidget(self.suspend_btn)
+        self.count_lbl.setStyleSheet("color:#64748B;font-size:12px;font-weight:600;")
+        bbar.addWidget(self.count_lbl)
+        bbar.addStretch()
+        hint = QLabel("Tip: Select a member row to inspect borrow history, or use the top toolbar to manage records.")
+        hint.setStyleSheet("color:#94A3B8;font-size:11px;")
+        bbar.addWidget(hint)
         root.addLayout(bbar)
 
         self.add_btn.clicked.connect(self._add_member)
-        self.edit_btn.clicked.connect(self._edit_selected)
-        self.delete_btn.clicked.connect(self._delete_selected)
-        self.suspend_btn.clicked.connect(self._toggle_status)
-        self.refresh_btn.clicked.connect(self.refresh_data)
 
     # ── Data operations ───────────────────────────────────────────────────────
 
@@ -488,6 +529,15 @@ class MembersWidget(QWidget):
         if not member_data:
             return
         new_status = "Suspended" if member_data["status"] == "Active" else "Active"
+        action_word = "Suspend" if new_status == "Suspended" else "Activate"
+        reply = QMessageBox.question(
+            self,
+            f"Confirm {action_word}",
+            f"Are you sure you want to change '{member_data['name']}' ({member_data['usn']}) status to {new_status}?",
+            QMessageBox.Yes | QMessageBox.No,
+        )
+        if reply != QMessageBox.Yes:
+            return
         ok, _, msg = update_member(
             member_id=member_id, status=new_status,
             processed_by=self.current_user.get("username", "admin"),

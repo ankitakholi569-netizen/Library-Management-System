@@ -1388,3 +1388,183 @@ def cancel_book_hold(hold_id: int) -> Tuple[bool, str]:
             details=f"Hold #{hold_id} cancelled."
         )
         return True, f"Hold #{hold_id} has been cancelled successfully."
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# SECTION 8 — STUDENT ISSUED BOOKS & DUE DATE / FINE PORTAL SERVICE
+# ══════════════════════════════════════════════════════════════════════════════
+
+def get_student_member_profile(user_info: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    """
+    Resolves the Member record corresponding to a logged-in student user.
+    Matches by explicit member_id, email, or cleaned full name.
+    """
+    user = user_info or {}
+    with get_db() as db:
+        member = None
+        if user.get("member_id"):
+            try:
+                member = db.get(Member, int(user["member_id"]))
+            except (ValueError, TypeError):
+                member = None
+
+        if not member and user.get("email"):
+            member = db.scalar(select(Member).where(Member.email == user["email"].strip()))
+
+        if not member and user.get("full_name"):
+            clean_name = user["full_name"].replace("(Student)", "").strip()
+            if clean_name:
+                member = db.scalar(select(Member).where(Member.name.ilike(f"%{clean_name}%")))
+
+        if not member and user.get("username") == "rohit_student":
+            member = db.scalar(select(Member).where(Member.usn == "1RV22CS091"))
+
+        if not member:
+            # Fallback to first active student member if username is generic kiosk
+            if not user.get("username") or user.get("username") == "student_kiosk":
+                member = db.scalar(
+                    select(Member).where(Member.membership_type == "Student", Member.status == "Active").order_by(Member.id)
+                )
+
+        return member.to_dict() if member else None
+
+
+def get_student_issued_books(
+    user_info: Optional[Dict[str, Any]] = None,
+    member_id: Optional[int] = None,
+) -> Dict[str, Any]:
+    """
+    Returns strictly the currently issued books for the logged-in student,
+    with exact days remaining until due date, overdue status, and accrued fine details.
+    """
+    today = date.today()
+    profile = None
+    if member_id is not None:
+        profile = get_member_by_id(int(member_id))
+    else:
+        profile = get_student_member_profile(user_info)
+
+    if not profile:
+        return {
+            "success": True,
+            "member": None,
+            "issued_books": [],
+            "summary": {
+                "total_issued": 0,
+                "due_soon_count": 0,
+                "overdue_count": 0,
+                "total_fine": 0.0,
+            },
+        }
+
+    m_id = profile["id"]
+    issued_books: List[Dict[str, Any]] = []
+    due_soon_count = 0
+    overdue_count = 0
+    total_fine = 0.0
+
+    with get_db() as db:
+        loans = db.scalars(
+            select(Loan)
+            .where(Loan.member_id == m_id, Loan.status.in_(["Borrowed", "Overdue"]))
+            .order_by(Loan.due_date.asc())
+        ).all()
+
+        for loan in loans:
+            days_remaining = (loan.due_date - today).days
+            is_overdue = days_remaining < 0
+            overdue_days = max(0, -days_remaining)
+            accrued_fine = round(overdue_days * FINE_PER_DAY, 2) if is_overdue else 0.0
+
+            if is_overdue:
+                if loan.status != "Overdue" or abs(loan.fine_amount - accrued_fine) > 0.01:
+                    loan.status = "Overdue"
+                    loan.fine_amount = accrued_fine
+                overdue_count += 1
+                if not loan.fine_paid:
+                    total_fine += accrued_fine
+            elif days_remaining <= 3:
+                due_soon_count += 1
+
+            book = db.get(Book, loan.book_id)
+            if is_overdue:
+                days_label = f"{overdue_days} day{'s' if overdue_days != 1 else ''} overdue"
+            elif days_remaining == 0:
+                days_label = "Due today (0 days left)"
+            else:
+                days_label = f"{days_remaining} day{'s' if days_remaining != 1 else ''} remaining"
+
+            issued_books.append({
+                "loan_id": loan.id,
+                "book_id": loan.book_id,
+                "book_title": book.title if book else "",
+                "book_author": book.author if book else "",
+                "isbn": book.isbn if book else "",
+                "shelf_location": book.shelf_location if book else "",
+                "borrow_date": loan.borrow_date.strftime("%Y-%m-%d"),
+                "due_date": loan.due_date.strftime("%Y-%m-%d"),
+                "days_remaining": days_remaining,
+                "overdue_days": overdue_days,
+                "is_overdue": is_overdue,
+                "days_label": days_label,
+                "status": "Overdue" if is_overdue else "Borrowed",
+                "fine_amount": accrued_fine,
+                "fine_paid": bool(loan.fine_paid),
+                "fine_rate_per_day": FINE_PER_DAY,
+                "member_name": profile["name"],
+                "member_usn": profile["usn"],
+                "member_department": profile["department"],
+            })
+
+    return {
+        "success": True,
+        "member": profile,
+        "issued_books": issued_books,
+        "summary": {
+            "total_issued": len(issued_books),
+            "due_soon_count": due_soon_count,
+            "overdue_count": overdue_count,
+            "total_fine": round(total_fine, 2),
+        },
+    }
+
+
+def get_loan_fine_slip_data(loan_id: int) -> Optional[Dict[str, Any]]:
+    """Builds complete fine slip payload for an overdue or fined loan."""
+    try:
+        lid = int(loan_id)
+    except (ValueError, TypeError):
+        return None
+
+    today = date.today()
+    with get_db() as db:
+        loan = db.get(Loan, lid)
+        if not loan:
+            return None
+        book = db.get(Book, loan.book_id)
+        member = db.get(Member, loan.member_id)
+
+        ref_date = loan.return_date if loan.return_date else today
+        overdue_days = max(0, (ref_date - loan.due_date).days)
+        computed_fine = round(overdue_days * FINE_PER_DAY, 2)
+        fine_amount = max(float(loan.fine_amount or 0.0), computed_fine)
+
+        return {
+            "loan_id": loan.id,
+            "member_id": loan.member_id,
+            "member_name": member.name if member else "",
+            "member_usn": member.usn if member else "",
+            "member_department": member.department if member else "",
+            "book_title": book.title if book else "",
+            "book_author": book.author if book else "",
+            "isbn": book.isbn if book else "",
+            "borrow_date": loan.borrow_date.strftime("%Y-%m-%d"),
+            "due_date": loan.due_date.strftime("%Y-%m-%d"),
+            "return_date": loan.return_date.strftime("%Y-%m-%d") if loan.return_date else "Not Yet Returned",
+            "status": "Overdue" if (loan.status != "Returned" and today > loan.due_date) else loan.status,
+            "overdue_days": overdue_days,
+            "fine_rate_per_day": FINE_PER_DAY,
+            "fine_amount": fine_amount,
+            "fine_paid": bool(loan.fine_paid),
+            "generated_on": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        }

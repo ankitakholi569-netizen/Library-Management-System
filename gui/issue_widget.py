@@ -30,6 +30,7 @@ from services.library_service import (
     get_all_members, get_all_books,
 )
 from services.search_service import search_loans, search_members, search_books
+from services.role_service import resolve_persona, PERSONA_CIRCULATION
 from services.logger_service import get_logger
 
 logger = get_logger("gui.issue_widget")
@@ -276,14 +277,16 @@ class IssueWidget(QWidget):
         root.setSpacing(14)
 
         # ── Header ────────────────────────────────────────────────────────────
+        persona = resolve_persona(self.current_user)
         hdr = QHBoxLayout()
         tb = QVBoxLayout(); tb.setSpacing(2)
-        t = QLabel("Circulation Desk — Issue & Return")
+        t = QLabel("Circulation Desk — Returns & Fine Recovery" if persona == PERSONA_CIRCULATION else "Circulation Desk — Issue & Return")
         t.setStyleSheet("font-size:22px;font-weight:800;color:#0F172A;")
-        s = QLabel("Issue books, process returns, track overdue loans and collect fines | TQM SLA: 14-day loan period, INR 5/day fine")
+        s = QLabel("Process book returns, track overdue loans & settle fines | TQM SLA: 14-day loan period, INR 5/day fine")
         s.setStyleSheet("font-size:13px;color:#64748B;")
         tb.addWidget(t); tb.addWidget(s)
         hdr.addLayout(tb); hdr.addStretch()
+
         self.scanner_badge = QLabel("⚡ Hardware Scanner Ready (HID)")
         self.scanner_badge.setStyleSheet(
             "background-color: #ECFDF5; color: #059669; font-weight: 700; "
@@ -296,10 +299,23 @@ class IssueWidget(QWidget):
 
         self.issue_btn   = QPushButton("+ Issue Book");    self.issue_btn.setStyleSheet(_BTN_SUCCESS)
         self.refresh_btn = QPushButton("Refresh");         self.refresh_btn.setStyleSheet("padding:8px 14px;border-radius:6px;")
-        hdr.addWidget(self.scanner_badge)
-        hdr.addWidget(self.scan_sim_btn)
-        hdr.addWidget(self.issue_btn)
-        hdr.addWidget(self.refresh_btn)
+
+        if persona == PERSONA_CIRCULATION:
+            # Circulation Staff: Remove "Scan Barcode", "Issue Book", and "Refresh" cleanly
+            self.scan_sim_btn.setVisible(False)
+            self.issue_btn.setVisible(False)
+            self.refresh_btn.setVisible(False)
+            role_pill = QLabel("🔄 Return & Overdue SLA Desk")
+            role_pill.setStyleSheet(
+                "background-color:#EFF6FF;color:#1D4ED8;font-weight:700;padding:6px 14px;"
+                "border-radius:6px;border:1px solid #BFDBFE;font-size:12px;"
+            )
+            hdr.addWidget(role_pill)
+        else:
+            hdr.addWidget(self.scanner_badge)
+            hdr.addWidget(self.scan_sim_btn)
+            hdr.addWidget(self.issue_btn)
+            hdr.addWidget(self.refresh_btn)
         root.addLayout(hdr)
 
         # ── KPI summary bar ───────────────────────────────────────────────────

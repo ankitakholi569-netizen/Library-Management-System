@@ -49,7 +49,14 @@ from services.library_service import (
     get_dashboard_kpis,
 )
 from services.isbn_service import fetch_isbn_metadata
-from services.library_service import place_book_hold, get_book_holds, cancel_book_hold
+from services.library_service import (
+    place_book_hold,
+    get_book_holds,
+    cancel_book_hold,
+    get_student_issued_books,
+    get_loan_fine_slip_data,
+)
+from services.role_service import get_faculty_subjects
 from services.search_service import (
     student_kiosk_search,
     faculty_research_search,
@@ -72,6 +79,7 @@ from services.report_service import (
     generate_payslip_pdf,
     generate_catalog_excel,
     generate_quality_audit_excel,
+    generate_fine_slip_pdf,
 )
 from services.logger_service import get_logger, timed_operation
 
@@ -655,8 +663,47 @@ def create_app() -> Flask:
             overtime_hours=payroll["total_overtime_hours"],
             hourly_rate=payroll["hourly_rate"],
             role=payroll["role"],
+            payroll_id=payroll["id"],
+            status=payroll["status"],
+            regular_amount=payroll.get("regular_amount"),
+            overtime_amount=payroll.get("overtime_amount"),
         )
         return send_file(pdf_path, as_attachment=True)
+
+    @app.route("/export/fine-slip/<int:loan_id>")
+    def export_fine_slip(loan_id: int):
+        ok, pdf_path, msg = generate_fine_slip_pdf(loan_id)
+        if not ok or not pdf_path:
+            return jsonify({"success": False, "error": msg}), 404
+        return send_file(pdf_path, as_attachment=True)
+
+    @app.route("/api/student/loans", methods=["GET"])
+    def api_student_loans():
+        member_id = request.args.get("member_id", type=int)
+        username = request.args.get("username", "rohit_student")
+        email = request.args.get("email", "rohit.k@student.college.edu")
+        full_name = request.args.get("full_name", "Rohit Kumar (Student)")
+        res = get_student_issued_books(
+            user_info={"username": username, "email": email, "full_name": full_name},
+            member_id=member_id,
+        )
+        return jsonify(res)
+
+    @app.route("/api/student/fine-slip/<int:loan_id>", methods=["GET"])
+    def api_student_fine_slip(loan_id: int):
+        slip = get_loan_fine_slip_data(loan_id)
+        if not slip:
+            return jsonify({"success": False, "error": f"Loan #{loan_id} not found"}), 404
+        return jsonify({"success": True, "slip": slip})
+
+    @app.route("/api/faculty/subjects", methods=["GET"])
+    def api_faculty_subjects():
+        dept = request.args.get("department", "Mechanical Engineering")
+        return jsonify({
+            "success": True,
+            "department": dept,
+            "subjects": get_faculty_subjects(dept),
+        })
 
     @app.route("/export/catalog")
     def export_catalog():

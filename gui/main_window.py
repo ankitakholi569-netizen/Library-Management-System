@@ -30,7 +30,7 @@ from database.db import get_db
 from database.models import QualityLog
 from gui.styles import APP_STYLESHEET
 from gui.dashboard_widget import DashboardWidget
-from gui.books_widget import BooksWidget
+from gui.books_widget import BooksWidget, CirculationCatalogWidget
 from gui.members_widget import MembersWidget
 from gui.issue_widget import IssueWidget
 from gui.employee_widget import EmployeeWidget
@@ -38,6 +38,13 @@ from gui.payroll_widget import PayrollWidget
 from gui.kiosk_widget import StudentKioskWidget, FacultyResearchWidget
 from gui.stock_widget import StockLedgerWidget, DailyZReportWidget
 from services.report_service import generate_quality_audit_excel
+from services.role_service import (
+    resolve_persona,
+    PERSONA_STUDENT,
+    PERSONA_FACULTY,
+    PERSONA_CIRCULATION,
+    PERSONA_CATALOG,
+)
 from services.logger_service import get_logger
 
 logger = get_logger("gui.main_window")
@@ -146,18 +153,7 @@ class MainWindow(QMainWindow):
 
     @property
     def stakeholder_persona(self) -> str:
-        role = str(self.current_user.get("role", "")).lower()
-        uname = str(self.current_user.get("username", "")).lower()
-        if "student" in role or "rohit" in uname:
-            return "Student (Kiosk)"
-        elif "faculty" in role or "prof" in uname:
-            return "Faculty Member"
-        elif "circulation" in role or "priya" in uname:
-            return "Circulation Staff"
-        elif "catalog" in role or "rahul" in uname:
-            return "Catalog Manager"
-        else:
-            return "Library Admin"
+        return resolve_persona(self.current_user)
 
     @property
     def is_admin(self) -> bool:
@@ -195,9 +191,12 @@ class MainWindow(QMainWindow):
         # Right Content Stack
         self.stack = QStackedWidget()
 
-        # Instantiate All Widgets
+        # Instantiate All Widgets (role-scoped for view 1)
         self.dash_widget = DashboardWidget()
-        self.books_widget = BooksWidget(current_user=self.current_user)
+        if persona == PERSONA_CIRCULATION:
+            self.books_widget = CirculationCatalogWidget(current_user=self.current_user)
+        else:
+            self.books_widget = BooksWidget(current_user=self.current_user)
         self.catalog_widget = self.books_widget  # Alias
         self.members_widget = MembersWidget(current_user=self.current_user)
         self.issue_widget = IssueWidget(current_user=self.current_user)
@@ -209,43 +208,41 @@ class MainWindow(QMainWindow):
         self.stock_widget = StockLedgerWidget(current_user=self.current_user)
         self.z_report_widget = DailyZReportWidget(current_user=self.current_user)
 
-        # Add all to stack
+        # Add all to stack (keep 11 stack slots for modular layout stability)
         self.stack.addWidget(self.dash_widget)          # 0: Dashboard
-        self.stack.addWidget(self.books_widget)         # 1: Books
+        self.stack.addWidget(self.books_widget)         # 1: Catalog Hub / Circulation Shelf Lookup
         self.stack.addWidget(self.members_widget)       # 2: Members
-        self.stack.addWidget(self.issue_widget)         # 3: Issue
+        self.stack.addWidget(self.issue_widget)         # 3: Circulation Desk
         self.stack.addWidget(self.audit_widget)         # 4: Audit
         self.stack.addWidget(self.emp_widget)           # 5: Shifts
         self.stack.addWidget(self.payroll_widget)       # 6: Payroll
-        self.stack.addWidget(self.kiosk_widget)         # 7: Student Kiosk (FR-01)
-        self.stack.addWidget(self.faculty_widget)       # 8: Faculty Research (FR-02)
+        self.stack.addWidget(self.kiosk_widget)         # 7: Student Issued Books Portal (FR-01)
+        self.stack.addWidget(self.faculty_widget)       # 8: Faculty Subject Library (FR-02)
         self.stack.addWidget(self.stock_widget)         # 9: Stock Ledger (FR-04)
         self.stack.addWidget(self.z_report_widget)      # 10: Daily Z-Report (FR-05)
 
-        # Tailor Navigation Buttons to Persona
+        # Tailor Navigation Buttons strictly to Persona
         self.nav_buttons = []
 
-        if persona == "Student (Kiosk)":
+        if persona == PERSONA_STUDENT:
             nav_items = [
-                ("🖥️ Student Kiosk (Ctrl+K)", 7),
-                ("📚 Textbook Catalog", 1),
+                ("🎓 My Issued Books", 7),
             ]
             default_view = 7
-        elif persona == "Faculty Member":
+        elif persona == PERSONA_FACULTY:
             nav_items = [
-                ("🔬 Research & Citations", 8),
-                ("📚 Catalog & Journals", 1),
+                ("🔬 Faculty Library", 8),
             ]
             default_view = 8
-        elif persona == "Circulation Staff":
+        elif persona == PERSONA_CIRCULATION:
             nav_items = [
-                ("🔄 POS Circulation Bay", 3),
-                ("📚 Book Catalog", 1),
+                ("🔄 Circulation Desk", 3),
+                ("📚 Book Availability", 1),
                 ("👥 Member Directory", 2),
-                ("📊 Activity Dashboard", 0),
+                ("📊 Activity Overview", 0),
             ]
             default_view = 3
-        elif persona == "Catalog Manager":
+        elif persona == PERSONA_CATALOG:
             nav_items = [
                 ("📚 Catalog & Circulation Hub", 1),
                 ("📦 Stock Ledger & GRN", 9),

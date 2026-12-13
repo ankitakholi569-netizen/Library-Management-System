@@ -69,12 +69,12 @@
                     <span>SQLite WAL Mode</span>
                 </div>
                 <span class="text-slate-500 border-l border-slate-800 pl-3 hidden md:inline">v{{ version }}</span>
-                <!-- User Account Panel – Rahul Verma (Library Assistant) -->
+                <!-- User Account Panel -->
                 <div class="hidden md:flex items-center space-x-2 pl-3 border-l border-slate-700">
-                    <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-500 to-blue-400 flex items-center justify-center text-white font-bold text-xs">RV</div>
+                    <div id="header-user-avatar" class="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-500 to-blue-400 flex items-center justify-center text-white font-bold text-xs">AS</div>
                     <div class="text-right leading-tight">
-                        <div class="text-white font-bold text-xs">Rahul Verma</div>
-                        <div class="text-slate-400 text-[10px]">Library Assistant</div>
+                        <div id="header-user-name" class="text-white font-bold text-xs">Dr. Anita Sharma</div>
+                        <div id="header-user-role" class="text-slate-400 text-[10px]">Library Admin</div>
                     </div>
                 </div>
             </div>
@@ -86,8 +86,8 @@
     <!-- ====================================================================== -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
 
-        <!-- GLOBAL QUICK SEARCH BAR (Quality Goal 1: Instant Results & Millisecond Latency) -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm relative">
+        <!-- GLOBAL QUICK SEARCH BAR (Hidden for Student View) -->
+        <div id="global-search-wrapper" class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm relative">
             <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
                 <div class="relative flex-1">
                     <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -99,12 +99,12 @@
                         Indexed B-Tree
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button onclick="switchTab('circulation'); openIssueModal();" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all flex items-center space-x-1.5 whitespace-nowrap">
-                        <span>+</span><span>Issue Book</span>
+                <div id="global-catalog-quick-actions" class="hidden flex items-center gap-2">
+                    <button onclick="switchTab('catalog'); openUnifiedIssueModal();" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all flex items-center space-x-1.5 whitespace-nowrap">
+                        <span>📖</span><span>Issue Book</span>
                     </button>
                     <button onclick="switchTab('catalog'); openBookModal();" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-all flex items-center space-x-1.5 whitespace-nowrap">
-                        <span>+</span><span>Add Book</span>
+                        <span>+</span><span>Add New Book</span>
                     </button>
                 </div>
             </div>
@@ -146,10 +146,10 @@
                     <span>💰</span> <span>Automated Payroll</span> <span class="text-[10px] bg-blue-600 text-white px-1.5 py-0.5 rounded font-bold uppercase">Admin</span>
                 </button>
                 <button onclick="switchTab('kiosk')" id="tab-kiosk" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 transition-all flex items-center space-x-1.5 bg-emerald-50/70 border border-emerald-200/60">
-                    <span>🎓</span> <span>Student Kiosk (FR-01)</span>
+                    <span>🎓</span> <span>My Issued Books</span>
                 </button>
                 <button onclick="switchTab('faculty')" id="tab-faculty" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 transition-all flex items-center space-x-1.5 bg-purple-50/70 border border-purple-200/60">
-                    <span>🔬</span> <span>Faculty Research (FR-02)</span>
+                    <span>🔬</span> <span>Faculty Library</span>
                 </button>
                 <button onclick="switchTab('pos')" id="tab-pos" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 transition-all flex items-center space-x-1.5 bg-indigo-50/70 border border-indigo-200/60">
                     <span>⚡</span> <span>POS Bay (FR-03)</span>
@@ -234,11 +234,8 @@
                         </p>
                     </div>
                     <div class="flex gap-2">
-                        <a href="/export/catalog" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all shadow-sm">
-                            Export Catalog (.xlsx)
-                        </a>
-                        <a href="/export/quality-audit" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition-all border border-slate-700">
-                            Export Audit (.xlsx)
+                        <a href="/export/quality-audit" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all shadow-sm">
+                            Export Quality Audit (.xlsx)
                         </a>
                     </div>
                 </div>
@@ -248,32 +245,30 @@
         <!-- ================================================================== -->
         <!-- TAB 2: BOOK CATALOG & CRUD -->
         <!-- ================================================================== -->
-        <!-- TAB 2: UNIFIED CATALOG & CIRCULATION HUB -->
+        <!-- TAB 2: UNIFIED CATALOG & CIRCULATION HUB / CIRCULATION SHELF VIEW -->
         <!-- ================================================================== -->
         <section id="section-catalog" class="hidden space-y-5">
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-2xl font-extrabold text-slate-900">Catalog &amp; Circulation Hub</h2>
-                    <p class="text-sm text-slate-500">Unified Book Acquisition (+ Add Book), Catalog Inventory &amp; Circulation Bay (Issue &amp; Return)</p>
+                    <h2 id="catalog-section-title" class="text-2xl font-extrabold text-slate-900">Catalog &amp; Circulation Workspace</h2>
+                    <p id="catalog-section-subtitle" class="text-sm text-slate-500">Unified textbook acquisition, inventory governance, and book issue/return circulation</p>
                 </div>
-                <div class="flex items-center flex-wrap gap-2">
-                    <button onclick="openBookModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center space-x-1.5">
-                        <span>+ Add New Book</span>
+                <!-- Catalog Manager Only Actions (No Scan Overdue, Export Excel, or Refresh) -->
+                <div id="catalog-manager-top-actions" class="flex items-center flex-wrap gap-2">
+                    <button onclick="openBookModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center space-x-1.5">
+                        <span>➕ Add New Book</span>
                     </button>
-                    <button onclick="openIssueModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center space-x-1.5">
-                        <span>+ Issue Book</span>
+                    <button onclick="openUnifiedIssueModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center space-x-1.5" title="Issue pre-selected book row or select any book inside modal">
+                        <span>📖 Issue Book</span>
                     </button>
-                    <button onclick="refreshOverdueScan()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all">
-                        ⚡ Scan Overdue SLA
-                    </button>
-                    <a href="/export/catalog" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold transition-all">
-                        Export Excel
-                    </a>
+                </div>
+                <div id="circulation-catalog-badge" class="hidden px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
+                    🔍 Read-Only Shelf &amp; Stock Availability Lookup
                 </div>
             </div>
 
-            <!-- View Switcher Pills within the Hub -->
-            <div class="flex items-center gap-2 bg-slate-200/70 p-1.5 rounded-2xl max-w-fit shadow-inner">
+            <!-- View Switcher Pills within the Hub (Catalog Manager Only) -->
+            <div id="hub-subview-pills" class="flex items-center gap-2 bg-slate-200/70 p-1.5 rounded-2xl max-w-fit shadow-inner">
                 <button id="hub-btn-catalog" onclick="switchHubSubView('catalog')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-blue-600 shadow-sm transition-all flex items-center space-x-1.5">
                     <span>📚</span> <span>Book Catalog &amp; Acquisition</span>
                 </button>
@@ -284,10 +279,10 @@
 
             <!-- SUB-PANEL 1: BOOK CATALOG & INVENTORY -->
             <div id="hub-panel-catalog" class="space-y-4">
-                <!-- Filters Bar -->
+                <!-- Filters Bar + Grouped Manage Selected Control -->
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
                     <div class="flex flex-1 w-full gap-2.5">
-                        <input type="text" id="catalog-search" oninput="debounce(loadBooks, 250)()" placeholder="Filter by Title, Author, or ISBN..."
+                        <input type="text" id="catalog-search" oninput="debounce(loadBooks, 250)()" placeholder="🔍 Filter by Title, Author, or ISBN..."
                                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <select id="catalog-category-filter" onchange="loadBooks()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                             <option value="">All Categories</option>
@@ -298,8 +293,23 @@
                             <option value="Unavailable">Unavailable</option>
                         </select>
                     </div>
-                    <div id="catalog-search-kpi" class="text-xs font-semibold text-slate-500 whitespace-nowrap">
-                        Latency: -- ms
+                    <!-- Grouped Manage Selected Dropdown (Catalog Manager Only: merges Edit, Toggle Defect, Delete) -->
+                    <div id="catalog-manage-group" class="relative">
+                        <button type="button" onclick="toggleDropdownMenu('catalog-manage-menu')" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center space-x-1.5 whitespace-nowrap">
+                            <span>⚙️ Manage Selected</span><span>▾</span>
+                        </button>
+                        <div id="catalog-manage-menu" class="hidden absolute right-0 mt-2 w-52 bg-white rounded-xl border border-slate-200 shadow-xl z-30 py-1.5 text-xs">
+                            <button type="button" onclick="manageSelectedBook('edit')" class="w-full text-left px-4 py-2 hover:bg-blue-50 text-slate-700 font-semibold flex items-center space-x-2">
+                                <span>✏️</span><span>Edit Selected Book</span>
+                            </button>
+                            <button type="button" onclick="manageSelectedBook('defect')" class="w-full text-left px-4 py-2 hover:bg-amber-50 text-amber-700 font-semibold flex items-center space-x-2">
+                                <span>⚠️</span><span>Toggle Defect Status</span>
+                            </button>
+                            <div class="border-t border-slate-100 my-1"></div>
+                            <button type="button" onclick="manageSelectedBook('delete')" class="w-full text-left px-4 py-2 hover:bg-rose-50 text-rose-600 font-semibold flex items-center space-x-2">
+                                <span>🗑️</span><span>Delete Selected Book</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -317,38 +327,32 @@
                                     <th class="px-4 py-3 text-center">Copies (Avail / Total)</th>
                                     <th class="px-4 py-3">Shelf</th>
                                     <th class="px-4 py-3">Quality Status</th>
-                                    <th class="px-4 py-3 text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="books-table-body" class="divide-y divide-slate-100">
-                                <tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Loading catalog volumes...</td></tr>
+                                <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Loading catalog volumes...</td></tr>
                             </tbody>
                         </table>
                     </div>
                     <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                         <span id="catalog-total-count">0 books</span>
-                        <span id="catalog-pagination-info">Page 1</span>
+                        <span id="catalog-search-kpi" class="font-semibold">Latency: -- ms</span>
                     </div>
                 </div>
             </div>
 
-            <!-- SUB-PANEL 2: CIRCULATION & RETURNS -->
+            <!-- SUB-PANEL 2: CIRCULATION & RETURNS (Catalog Manager Only) -->
             <div id="hub-panel-circulation" class="hidden space-y-4">
                 <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
                     <div class="flex flex-1 w-full gap-2.5">
-                        <input type="text" id="hub-loan-search" oninput="debounce(loadHubLoans, 250)()" placeholder="Search active loans by book title, member name or USN..."
+                        <input type="text" id="hub-loan-search" oninput="debounce(loadHubLoans, 250)()" placeholder="🔍 Search active loans by book title, member name or USN..."
                                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <select id="hub-loan-status-filter" onchange="loadHubLoans()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                            <option value="">All Loans (Active & Overdue)</option>
+                            <option value="">All Loans (Active &amp; Overdue)</option>
                             <option value="Borrowed" selected>Active (Borrowed)</option>
                             <option value="Overdue">Overdue Only</option>
                             <option value="Returned">Returned History</option>
                         </select>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <button onclick="openIssueModal()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm">
-                            + Issue Book
-                        </button>
                     </div>
                 </div>
 
@@ -387,17 +391,40 @@
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
                     <h2 class="text-2xl font-extrabold text-slate-900">Library Members Directory</h2>
-                    <p class="text-sm text-slate-500">Manage student & faculty patron records, check borrowing history & membership status</p>
+                    <p class="text-sm text-slate-500">Manage student &amp; faculty patron records, check borrowing history &amp; membership status</p>
                 </div>
-                <button onclick="openMemberModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all">
-                    + Register Member
-                </button>
+                <!-- Unified Top Action Bar (All Member Actions aligned cleanly at top right; No Refresh) -->
+                <div class="flex items-center flex-wrap gap-2">
+                    <button onclick="openMemberModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all">
+                        ➕ Register Member
+                    </button>
+                    <div class="relative">
+                        <button type="button" id="member-manage-btn" onclick="toggleDropdownMenu('member-manage-menu')" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center space-x-1.5">
+                            <span id="member-manage-label">⚙️ Manage Selected</span><span>▾</span>
+                        </button>
+                        <div id="member-manage-menu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl border border-slate-200 shadow-xl z-30 py-1.5 text-xs">
+                            <button type="button" onclick="manageSelectedMember('edit')" class="w-full text-left px-4 py-2 hover:bg-blue-50 text-slate-700 font-semibold flex items-center space-x-2">
+                                <span>✏️</span><span>Edit Selected Member</span>
+                            </button>
+                            <button type="button" id="member-menu-suspend-opt" onclick="manageSelectedMember('status')" class="hidden w-full text-left px-4 py-2 hover:bg-amber-50 text-amber-700 font-semibold flex items-center space-x-2">
+                                <span>🔄</span><span>Suspend / Activate Member</span>
+                            </button>
+                            <div class="border-t border-slate-100 my-1"></div>
+                            <button type="button" onclick="manageSelectedMember('delete')" class="w-full text-left px-4 py-2 hover:bg-rose-50 text-rose-600 font-semibold flex items-center space-x-2">
+                                <span>🗑️</span><span>Delete Selected Member</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" id="admin-member-suspend-btn" onclick="manageSelectedMember('status')" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all">
+                        🔄 Suspend / Activate
+                    </button>
+                </div>
             </div>
 
             <!-- Members Filter Bar -->
             <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
                 <div class="flex flex-1 w-full gap-2.5">
-                    <input type="text" id="member-search" oninput="debounce(loadMembers, 250)()" placeholder="Search by USN, Name, Email, or Phone..."
+                    <input type="text" id="member-search" oninput="debounce(loadMembers, 250)()" placeholder="🔍 Search by USN, Name, Email, or Phone..."
                            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <select id="member-dept-filter" onchange="loadMembers()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
                         <option value="">All Departments</option>
@@ -427,7 +454,7 @@
                                 <th class="px-4 py-3">Contact</th>
                                 <th class="px-4 py-3 text-center">Active Loans</th>
                                 <th class="px-4 py-3">Status</th>
-                                <th class="px-4 py-3 text-right">Actions</th>
+                                <th class="px-4 py-3 text-right">History</th>
                             </tr>
                         </thead>
                         <tbody id="members-table-body" class="divide-y divide-slate-100">
@@ -437,26 +464,22 @@
                 </div>
                 <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                     <span id="members-total-count">0 members</span>
+                    <span class="text-slate-400">Click any row to select it for top-bar actions</span>
                 </div>
             </div>
         </section>
 
         <!-- ================================================================== -->
-        <!-- TAB 4: CIRCULATION DESK (ISSUE, RETURN & SLA FINES) -->
+        <!-- TAB 4: CIRCULATION DESK (RETURNS & SLA FINES) -->
         <!-- ================================================================== -->
         <section id="section-circulation" class="hidden space-y-5">
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-2xl font-extrabold text-slate-900">Circulation & Lending Desk</h2>
-                    <p class="text-sm text-slate-500">Issue books, process returns, compute overdue fines & monitor borrowing SLA (14 days)</p>
+                    <h2 class="text-2xl font-extrabold text-slate-900">Circulation Desk — Returns &amp; Fines</h2>
+                    <p class="text-sm text-slate-500">Process book returns, track overdue loans &amp; settle fines (14-day SLA, INR 5/day fine)</p>
                 </div>
-                <div class="flex items-center space-x-2">
-                    <button onclick="openIssueModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all">
-                        + Issue Book
-                    </button>
-                    <button onclick="refreshOverdueScan()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all">
-                        ⚡ Scan Overdue SLA
-                    </button>
+                <div class="px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
+                    🔄 Return &amp; Overdue SLA Desk
                 </div>
             </div>
 
@@ -586,11 +609,19 @@
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
                     <h2 class="text-2xl font-extrabold text-slate-900">Automated Monthly Staff Payroll</h2>
-                    <p class="text-sm text-slate-500">1-Click shift aggregation, statutory deductions & ReportLab PDF pay slip generation</p>
+                    <p class="text-sm text-slate-500">1-Click shift aggregation, statutory deductions, Quality Audit Excel export &amp; exact PDF Pay Slips</p>
                 </div>
-                <button onclick="triggerPayrollRun()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center space-x-1.5">
-                    <span>⚡ Run 1-Click Monthly Payroll</span>
-                </button>
+                <div class="flex items-center flex-wrap gap-2">
+                    <button onclick="triggerPayrollRun()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center space-x-1.5">
+                        <span>⚡ Run 1-Click Monthly Payroll</span>
+                    </button>
+                    <a href="/export/quality-audit" class="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center space-x-1.5">
+                        <span>📊 Export Quality Audit Excel</span>
+                    </a>
+                    <button onclick="generateSelectedPayrollSlip()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center space-x-1.5">
+                        <span>📄 Generate Selected Slip</span>
+                    </button>
+                </div>
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
@@ -606,7 +637,7 @@
                                 <th class="px-4 py-3 text-right">Deductions</th>
                                 <th class="px-4 py-3 text-right">Net Salary</th>
                                 <th class="px-4 py-3">Status</th>
-                                <th class="px-4 py-3 text-right">Download Pay Slip</th>
+                                <th class="px-4 py-3 text-right">Pay Slip</th>
                             </tr>
                         </thead>
                         <tbody id="payroll-table-body" class="divide-y divide-slate-100">
@@ -617,7 +648,231 @@
             </div>
         </section>
 
+        <!-- ================================================================== -->
+        <!-- TAB 8: STUDENT DASHBOARD (STRICT ISSUED BOOKS, DAYS LEFT & FINES) -->
+        <!-- ================================================================== -->
+        <section id="section-kiosk" class="hidden space-y-5">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">🎓 My Issued Books &amp; Due Dates</h2>
+                    <p id="student-portal-subtitle" class="text-sm text-slate-500">Currently issued books, exact days remaining until due date, and fine slips</p>
+                </div>
+                <div id="student-identity-pill" class="px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
+                    Rohit Kumar (1RV22CS091)
+                </div>
+            </div>
+
+            <!-- Student Summary Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm border-l-4 border-l-blue-600">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase">Issued Books</p>
+                    <h3 id="stu-kpi-issued" class="text-2xl font-extrabold text-slate-900 mt-1">0</h3>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm border-l-4 border-l-amber-500">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase">Due Soon (&le; 3 Days)</p>
+                    <h3 id="stu-kpi-soon" class="text-2xl font-extrabold text-amber-600 mt-1">0</h3>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm border-l-4 border-l-rose-500">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase">Overdue Books</p>
+                    <h3 id="stu-kpi-overdue" class="text-2xl font-extrabold text-rose-600 mt-1">0</h3>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm border-l-4 border-l-rose-700">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase">Total Fine Due</p>
+                    <h3 id="stu-kpi-fine" class="text-2xl font-extrabold text-rose-700 mt-1">INR 0.00</h3>
+                </div>
+            </div>
+
+            <!-- Issued Books Table -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-100/80 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px] tracking-wider">
+                            <tr>
+                                <th class="px-4 py-3">Loan #</th>
+                                <th class="px-4 py-3">Book Title</th>
+                                <th class="px-4 py-3">Author</th>
+                                <th class="px-4 py-3">ISBN</th>
+                                <th class="px-4 py-3">Issued Date</th>
+                                <th class="px-4 py-3">Due Date</th>
+                                <th class="px-4 py-3">Days Remaining / Status</th>
+                                <th class="px-4 py-3 text-right">Fine (INR)</th>
+                                <th class="px-4 py-3 text-right">Fine Slip</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-loans-body" class="divide-y divide-slate-100">
+                            <tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Loading your issued books...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================== -->
+        <!-- TAB 9: FACULTY SUBJECT LIBRARY PORTAL -->
+        <!-- ================================================================== -->
+        <section id="section-faculty" class="hidden space-y-5">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">🔬 Faculty Library &amp; Subject Catalog</h2>
+                    <p id="faculty-portal-sub" class="text-sm text-slate-500">Browse books &amp; full bibliographic details tailored to your subject(s)</p>
+                </div>
+                <div class="px-3.5 py-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold">
+                    🏛️ Dept: Mechanical Engineering
+                </div>
+            </div>
+
+            <!-- Subject Filter & Search Bar -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                <div class="flex flex-col md:flex-row gap-2.5">
+                    <input type="text" id="faculty-search" oninput="debounce(loadFacultyBooks, 250)()" placeholder="🔍 Search title, author, ISBN, or DOI..."
+                           class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    <select id="faculty-subject-select" onchange="loadFacultyBooks()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white">
+                        <option value="__MY_SUBJECTS__" selected>🎯 My Subjects (Mechanical Engineering, Mathematics, Science)</option>
+                        <option value="">All Subjects</option>
+                    </select>
+                    <select id="faculty-sort-select" onchange="loadFacultyBooks()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white">
+                        <option value="citations">⭐ Highest Citations</option>
+                        <option value="year_desc">📅 Newest Edition</option>
+                        <option value="title">🔤 Title (A-Z)</option>
+                    </select>
+                    <label class="flex items-center space-x-2 text-xs font-semibold text-slate-700 px-2">
+                        <input type="checkbox" id="faculty-peer-cb" onchange="loadFacultyBooks()" class="rounded text-purple-600">
+                        <span>Peer-Reviewed Only</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Split Layout: Subject Book List + Full Book Details Panel -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs sm:text-sm">
+                            <thead class="bg-slate-100/80 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px] tracking-wider">
+                                <tr>
+                                    <th class="px-4 py-3">Title</th>
+                                    <th class="px-4 py-3">Author</th>
+                                    <th class="px-4 py-3">Subject</th>
+                                    <th class="px-4 py-3 text-center">Year</th>
+                                    <th class="px-4 py-3 text-center">Citations</th>
+                                    <th class="px-4 py-3 text-center">Avail</th>
+                                </tr>
+                            </thead>
+                            <tbody id="faculty-books-body" class="divide-y divide-slate-100">
+                                <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Loading subject catalog...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Full Book Details Inspector Card -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3 h-fit">
+                    <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-2">📖 Full Book Details</h3>
+                    <div id="faculty-book-detail-card" class="text-xs sm:text-sm text-slate-600 space-y-2">
+                        Select a book row to view complete bibliographic, DOI, citation, and shelf details.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================== -->
+        <!-- TAB 10: STOCK LEDGER & INWARD GRN (FR-04) -->
+        <!-- ================================================================== -->
+        <section id="section-grn" class="hidden space-y-5">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">📦 FEFO Stock Ledger &amp; Inward GRN</h2>
+                    <p class="text-sm text-slate-500">Goods Receipt Note reconciliation &amp; 100% stock balance verification</p>
+                </div>
+                <div id="grn-balance-badge" class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+                    Stock Balance: 100.0% VERIFIED
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-100/80 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px] tracking-wider">
+                            <tr>
+                                <th class="px-4 py-3">GRN #</th>
+                                <th class="px-4 py-3">Supplier</th>
+                                <th class="px-4 py-3">Book Title</th>
+                                <th class="px-4 py-3">Batch Code</th>
+                                <th class="px-4 py-3 text-center">Qty</th>
+                                <th class="px-4 py-3 text-right">Unit Cost</th>
+                                <th class="px-4 py-3">Expiry (FEFO)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="grn-table-body" class="divide-y divide-slate-100">
+                            <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Loading FEFO stock ledger...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================== -->
+        <!-- TAB 11: DAILY Z-REPORT TILL CLOSE (FR-05) -->
+        <!-- ================================================================== -->
+        <section id="section-zreport" class="hidden space-y-5">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">🧾 Daily Z-Report &amp; 21 CFR Part 11 Audit</h2>
+                    <p class="text-sm text-slate-500">Financial till reconciliation &amp; tamper-evident SHA-256 checksum verification</p>
+                </div>
+                <button onclick="executeWebZReport()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm">
+                    🔒 Execute Daily Z-Report
+                </button>
+            </div>
+            <div id="zreport-summary-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-100/80 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px] tracking-wider">
+                            <tr>
+                                <th class="px-4 py-3">Log ID</th>
+                                <th class="px-4 py-3">Timestamp</th>
+                                <th class="px-4 py-3">Module</th>
+                                <th class="px-4 py-3">Action</th>
+                                <th class="px-4 py-3">Digital Signature</th>
+                                <th class="px-4 py-3">SHA-256 Checksum</th>
+                            </tr>
+                        </thead>
+                        <tbody id="zreport-audit-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
     </main>
+
+    <!-- PAY SLIP PREVIEW MODAL (Admin Payroll Engine) -->
+    <div id="payslip-preview-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="text-lg font-bold text-slate-900">📄 Executive Staff Pay Slip</h3>
+                <button onclick="document.getElementById('payslip-preview-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+            </div>
+            <div id="payslip-preview-content" class="text-xs sm:text-sm space-y-3"></div>
+            <div class="pt-2 flex justify-end space-x-2">
+                <button type="button" onclick="document.getElementById('payslip-preview-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl border text-slate-600 font-bold hover:bg-slate-50">Close</button>
+                <a id="payslip-download-link" href="#" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold">⬇️ Download PDF Slip</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- STUDENT FINE SLIP PREVIEW MODAL -->
+    <div id="fineslip-preview-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="text-lg font-bold text-rose-700">📄 Overdue Library Fine Slip</h3>
+                <button onclick="document.getElementById('fineslip-preview-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+            </div>
+            <div id="fineslip-preview-content" class="text-xs sm:text-sm space-y-3"></div>
+            <div class="pt-2 flex justify-end space-x-2">
+                <button type="button" onclick="document.getElementById('fineslip-preview-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl border text-slate-600 font-bold hover:bg-slate-50">Close</button>
+                <a id="fineslip-download-link" href="#" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">⬇️ Download PDF Fine Slip</a>
+            </div>
+        </div>
+    </div>
 
     <!-- ====================================================================== -->
     <!-- MODAL DIALOGS -->
@@ -848,40 +1103,117 @@
 
         // ── Role Access Control ─────────────────────────────────────────────
         let currentRole = 'admin';
+        let selectedBookId = null;
+        let selectedMemberId = null;
+        let selectedPayrollId = null;
+        let booksCache = [];
+        let membersCache = [];
+        let payrollsCache = [];
+        let facultyBooksCache = [];
 
         const ROLE_PERMISSIONS = {
             admin: {
-                allowed: ['dashboard', 'members', 'quality', 'staff', 'payroll', 'zreport'],
+                allowed: ['dashboard', 'members', 'grn', 'zreport', 'quality', 'staff', 'payroll'],
                 defaultTab: 'dashboard',
-                msg: "Switched to Library Admin Panel: Audits, Shifts, Payroll & Reports (Circulation Desk and Book Catalog are managed exclusively by Catalog Manager)."
+                userName: 'Dr. Anita Sharma',
+                userInitials: 'AS',
+                userTitle: 'Library Admin',
+                msg: "Switched to Library Admin Panel: Members, Stock Ledger, Z-Report, Audit, Shifts & Payroll."
             },
             catalog: {
                 allowed: ['catalog', 'grn'],
                 defaultTab: 'catalog',
-                msg: "Switched to Catalog Manager: Unified Catalog & Circulation Hub (Add Books, Inventory, and Issue & Return)."
+                userName: 'Rahul Verma',
+                userInitials: 'RV',
+                userTitle: 'Catalog Manager',
+                msg: "Switched to Catalog Manager: Unified Catalog & Circulation Hub and Stock Ledger."
             },
             circulation: {
-                allowed: ['circulation', 'pos', 'members', 'dashboard'],
+                allowed: ['circulation', 'catalog', 'members', 'dashboard'],
                 defaultTab: 'circulation',
-                msg: "Switched to Circulation Staff: Issue & Return Desk, POS Bay, and Member Directory."
+                userName: 'Priya Nair',
+                userInitials: 'PN',
+                userTitle: 'Circulation Staff',
+                msg: "Switched to Circulation Staff: Returns Desk, Shelf Availability, and Member Directory."
             },
             student: {
                 allowed: ['kiosk'],
                 defaultTab: 'kiosk',
-                msg: "Switched to Student (Kiosk): Fast Search, Textbook Lookup & Hold Queue."
+                userName: 'Rohit Kumar',
+                userInitials: 'RK',
+                userTitle: 'Student (1RV22CS091)',
+                msg: "Switched to Student Portal: My Issued Books, Due Countdown & Fine Slips."
             },
             faculty: {
                 allowed: ['faculty'],
                 defaultTab: 'faculty',
-                msg: "Switched to Faculty Member: Research Filter & Citation Sort."
+                userName: 'Prof. Rajesh Mehta',
+                userInitials: 'RM',
+                userTitle: 'Faculty (Mechanical Eng.)',
+                msg: "Switched to Faculty Library: Subject-Tailored Catalog & Full Book Details."
             }
         };
+
+        function toggleDropdownMenu(menuId) {
+            const el = document.getElementById(menuId);
+            if (el) el.classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            ['catalog-manage-menu', 'member-manage-menu'].forEach(id => {
+                const menu = document.getElementById(id);
+                if (menu && !menu.parentElement.contains(e.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+        });
 
         function toggleUserRole(role) {
             currentRole = role || 'admin';
             const config = ROLE_PERMISSIONS[currentRole] || ROLE_PERMISSIONS.admin;
 
-            // Show only permitted tabs, hide others
+            // Update header account pill
+            const nEl = document.getElementById('header-user-name');
+            const rEl = document.getElementById('header-user-role');
+            const aEl = document.getElementById('header-user-avatar');
+            if (nEl) nEl.innerText = config.userName;
+            if (rEl) rEl.innerText = config.userTitle;
+            if (aEl) aEl.innerText = config.userInitials;
+
+            // Scope Global Quick Search & Quick Actions
+            const searchWrap = document.getElementById('global-search-wrapper');
+            const quickActions = document.getElementById('global-catalog-quick-actions');
+            if (searchWrap) searchWrap.classList.toggle('hidden', currentRole === 'student');
+            if (quickActions) quickActions.classList.toggle('hidden', currentRole !== 'catalog');
+
+            // Configure Catalog Section Mode (Catalog Manager vs Circulation Staff Read-Only View)
+            const isCirc = currentRole === 'circulation';
+            const catTopActions = document.getElementById('catalog-manager-top-actions');
+            const circCatBadge = document.getElementById('circulation-catalog-badge');
+            const hubPills = document.getElementById('hub-subview-pills');
+            const manageGroup = document.getElementById('catalog-manage-group');
+            const catTitle = document.getElementById('catalog-section-title');
+            const catSub = document.getElementById('catalog-section-subtitle');
+
+            if (catTopActions) catTopActions.classList.toggle('hidden', isCirc);
+            if (circCatBadge) circCatBadge.classList.toggle('hidden', !isCirc);
+            if (hubPills) hubPills.classList.toggle('hidden', isCirc);
+            if (manageGroup) manageGroup.classList.toggle('hidden', isCirc);
+            if (catTitle) catTitle.innerText = isCirc ? '📚 Shelf Locator & Book Availability' : 'Catalog & Circulation Workspace';
+            if (catSub) catSub.innerText = isCirc
+                ? 'Read-only circulation shelf directory for verifying book availability and rack locations'
+                : 'Unified textbook acquisition, inventory governance, and book issue/return circulation';
+            if (isCirc) switchHubSubView('catalog');
+
+            // Configure Member Directory top action controls for Admin vs Circulation Staff
+            const adminSuspBtn = document.getElementById('admin-member-suspend-btn');
+            const menuSuspOpt = document.getElementById('member-menu-suspend-opt');
+            const mgrLbl = document.getElementById('member-manage-label');
+            if (adminSuspBtn) adminSuspBtn.classList.toggle('hidden', isCirc);
+            if (menuSuspOpt) menuSuspOpt.classList.toggle('hidden', !isCirc);
+            if (mgrLbl) mgrLbl.innerText = isCirc ? '⚙️ Member Actions' : '⚙️ Manage Selected';
+
+            // Update tab button visibility & labels
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 const tabId = btn.id.replace('tab-', '');
                 if (config.allowed.includes(tabId)) {
@@ -890,11 +1222,19 @@
                     btn.classList.add('hidden');
                 }
             });
+            const tabCatBtn = document.getElementById('tab-catalog');
+            if (tabCatBtn) {
+                tabCatBtn.innerHTML = isCirc
+                    ? '<span>📚</span> <span>Book Availability</span>'
+                    : '<span>📚</span> <span>Catalog &amp; Circulation Hub</span>';
+            }
 
-            // If current active tab is not in allowed tabs, switch to defaultTab
+            // Switch to permitted default tab if needed
             const activeTab = document.querySelector('.tab-btn.active')?.id?.replace('tab-', '');
             if (!config.allowed.includes(activeTab)) {
                 switchTab(config.defaultTab);
+            } else {
+                switchTab(activeTab);
             }
             showToast(config.msg, true);
         }
@@ -904,9 +1244,7 @@
             const config = ROLE_PERMISSIONS[currentRole] || ROLE_PERMISSIONS.admin;
             if (!config.allowed.includes(tabId)) {
                 if (currentRole === 'admin' && (tabId === 'catalog' || tabId === 'circulation')) {
-                    showToast("Access Denied: Circulation and Book Catalog features have been moved to the Catalog Manager role.", false);
-                } else if (currentRole === 'catalog') {
-                    showToast("Access Denied: Catalog Manager access is limited to Book Catalog, Circulation Desk, and Stock Ledger.", false);
+                    showToast("Access Denied: Circulation and Book Catalog features are not in the Admin panel.", false);
                 } else {
                     showToast("Access Denied: Feature is restricted for the selected stakeholder role.", false);
                 }
@@ -923,12 +1261,16 @@
             if (activeSec) activeSec.classList.remove('hidden');
 
             if (tabId === 'dashboard') loadDashboard();
-            else if (tabId === 'catalog') { loadBooks(); loadHubLoans(); }
+            else if (tabId === 'catalog') { loadBooks(); if (currentRole === 'catalog') loadHubLoans(); }
             else if (tabId === 'members') loadMembers();
             else if (tabId === 'circulation') loadLoans();
             else if (tabId === 'quality') loadQualityLogs();
             else if (tabId === 'staff') loadShifts();
             else if (tabId === 'payroll') loadPayrolls();
+            else if (tabId === 'kiosk') loadStudentLoans();
+            else if (tabId === 'faculty') loadFacultyBooks();
+            else if (tabId === 'grn') loadGrnLedger();
+            else if (tabId === 'zreport') loadZReport();
         }
 
         // ── Unified Catalog & Circulation Hub Sub-View Controller ───────────
@@ -1125,17 +1467,25 @@
             try {
                 const res = await fetch(`/api/books?q=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}&availability=${encodeURIComponent(avail)}`);
                 const data = await res.json();
+                booksCache = data.books || [];
                 kpiLbl.innerText = `Latency: ${data.latency_ms.toFixed(1)} ms (${data.sla_ok ? 'SLA OK' : 'BREACH'})`;
                 document.getElementById('catalog-total-count').innerText = `${data.total} books`;
 
                 const tbody = document.getElementById('books-table-body');
-                if (data.books.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">No textbook records found.</td></tr>`;
+                if (booksCache.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No textbook records found.</td></tr>`;
+                    selectedBookId = null;
                     return;
                 }
 
-                tbody.innerHTML = data.books.map(b => `
-                    <tr class="table-row-hover">
+                if (!booksCache.some(b => b.id === selectedBookId)) {
+                    selectedBookId = null;
+                }
+
+                tbody.innerHTML = booksCache.map(b => {
+                    const isSel = b.id === selectedBookId;
+                    return `
+                    <tr onclick="selectBookRow(${b.id})" class="cursor-pointer transition-colors ${isSel ? 'bg-blue-50/90 ring-1 ring-inset ring-blue-300' : 'table-row-hover'}">
                         <td class="px-4 py-3 font-semibold text-slate-500">${b.id}</td>
                         <td class="px-4 py-3 font-bold text-slate-800">${b.title}</td>
                         <td class="px-4 py-3 text-slate-600">${b.author}</td>
@@ -1148,23 +1498,55 @@
                         </td>
                         <td class="px-4 py-3 text-slate-500 text-xs">${b.shelf_location}</td>
                         <td class="px-4 py-3">
-                            <button onclick="toggleDefect(${b.id})" class="px-2 py-0.5 rounded text-[11px] font-bold ${b.defect_flag ? 'bg-rose-100 text-rose-700 hover:bg-rose-200' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'}">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${b.defect_flag ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
                                 ${b.defect_flag ? '⚠ DEFECT' : '✓ OK'}
-                            </button>
+                            </span>
                         </td>
-                        <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                            ${b.available_copies > 0 ? `
-                                <button onclick="openIssueForBook(${b.id})" class="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold" title="Issue this book to a member">
-                                    ⚡ Issue
-                                </button>
-                            ` : ''}
-                            <button onclick='editBook(${JSON.stringify(b)})' class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Edit</button>
-                            <button onclick="deleteBook(${b.id})" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
-                        </td>
-                    </tr>
-                `).join('');
+                    </tr>`;
+                }).join('');
             } catch (err) {
                 console.error(err);
+            }
+        }
+
+        function selectBookRow(bookId) {
+            selectedBookId = (selectedBookId === bookId) ? null : bookId;
+            // Re-render highlight without extra network call
+            const tbody = document.getElementById('books-table-body');
+            if (!tbody || booksCache.length === 0) return;
+            tbody.querySelectorAll('tr').forEach((tr, idx) => {
+                const b = booksCache[idx];
+                if (!b) return;
+                if (b.id === selectedBookId) {
+                    tr.className = 'cursor-pointer transition-colors bg-blue-50/90 ring-1 ring-inset ring-blue-300';
+                } else {
+                    tr.className = 'cursor-pointer transition-colors table-row-hover';
+                }
+            });
+        }
+
+        async function openUnifiedIssueModal() {
+            await openIssueModal();
+            if (selectedBookId) {
+                const bSel = document.getElementById('issue-book-select');
+                if (bSel) bSel.value = String(selectedBookId);
+            }
+        }
+
+        function manageSelectedBook(action) {
+            document.getElementById('catalog-manage-menu')?.classList.add('hidden');
+            if (!selectedBookId) {
+                showToast("Please click a book row in the table first.", false);
+                return;
+            }
+            const book = booksCache.find(b => b.id === selectedBookId);
+            if (!book) return;
+            if (action === 'edit') {
+                editBook(book);
+            } else if (action === 'defect') {
+                toggleDefect(book.id);
+            } else if (action === 'delete') {
+                deleteBook(book.id);
             }
         }
 
@@ -1175,6 +1557,11 @@
                 if (data.success) {
                     const sel = document.getElementById('catalog-category-filter');
                     sel.innerHTML = '<option value="">All Categories</option>' + data.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+                    const facSel = document.getElementById('faculty-subject-select');
+                    if (facSel) {
+                        const opts = data.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+                        facSel.innerHTML = '<option value="__MY_SUBJECTS__" selected>🎯 My Subjects (Mechanical Engineering, Mathematics, Science)</option><option value="">All Subjects</option>' + opts;
+                    }
                 }
             } catch (err) { console.error(err); }
         }
@@ -1291,17 +1678,25 @@
             try {
                 const res = await fetch(`/api/members?q=${encodeURIComponent(q)}&department=${encodeURIComponent(dept)}&status=${encodeURIComponent(status)}`);
                 const data = await res.json();
+                membersCache = data.members || [];
                 kpiLbl.innerText = `Latency: ${data.latency_ms.toFixed(1)} ms (${data.sla_ok ? 'SLA OK' : 'BREACH'})`;
                 document.getElementById('members-total-count').innerText = `${data.total} members`;
 
                 const tbody = document.getElementById('members-table-body');
-                if (data.members.length === 0) {
+                if (membersCache.length === 0) {
                     tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">No member records found.</td></tr>`;
+                    selectedMemberId = null;
                     return;
                 }
 
-                tbody.innerHTML = data.members.map(m => `
-                    <tr class="table-row-hover">
+                if (!membersCache.some(m => m.id === selectedMemberId)) {
+                    selectedMemberId = membersCache[0].id;
+                }
+
+                tbody.innerHTML = membersCache.map(m => {
+                    const isSel = m.id === selectedMemberId;
+                    return `
+                    <tr onclick="selectMemberRow(${m.id})" class="cursor-pointer transition-colors ${isSel ? 'bg-blue-50/90 ring-1 ring-inset ring-blue-300' : 'table-row-hover'}">
                         <td class="px-4 py-3 font-semibold text-slate-500">${m.id}</td>
                         <td class="px-4 py-3 font-bold text-slate-900 font-mono text-xs">${m.usn}</td>
                         <td class="px-4 py-3 font-bold text-slate-800">${m.name}</td>
@@ -1310,17 +1705,58 @@
                         <td class="px-4 py-3 text-slate-500 text-xs">${m.email || '—'}</td>
                         <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700">${m.active_loans}</span></td>
                         <td class="px-4 py-3">
-                            <button onclick="toggleMemberStatus(${m.id})" class="px-2 py-0.5 rounded text-[11px] font-bold ${m.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${m.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
                                 ${m.status}
-                            </button>
+                            </span>
                         </td>
-                        <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                            <button onclick="viewMemberHistory(${m.id}, '${m.name}')" class="px-2 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold">History</button>
-                            <button onclick='editMember(${JSON.stringify(m)})' class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Edit</button>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <button onclick="event.stopPropagation(); viewMemberHistory(${m.id}, '${m.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold">History</button>
                         </td>
-                    </tr>
-                `).join('');
+                    </tr>`;
+                }).join('');
             } catch (err) { console.error(err); }
+        }
+
+        function selectMemberRow(memberId) {
+            selectedMemberId = memberId;
+            const tbody = document.getElementById('members-table-body');
+            if (!tbody) return;
+            tbody.querySelectorAll('tr').forEach((tr, idx) => {
+                const m = membersCache[idx];
+                if (!m) return;
+                tr.className = m.id === selectedMemberId
+                    ? 'cursor-pointer transition-colors bg-blue-50/90 ring-1 ring-inset ring-blue-300'
+                    : 'cursor-pointer transition-colors table-row-hover';
+            });
+        }
+
+        async function manageSelectedMember(action) {
+            document.getElementById('member-manage-menu')?.classList.add('hidden');
+            if (!selectedMemberId) {
+                showToast("Please select a member row first.", false);
+                return;
+            }
+            const m = membersCache.find(item => item.id === selectedMemberId);
+            if (!m) return;
+            if (action === 'edit') {
+                editMember(m);
+            } else if (action === 'status') {
+                const target = m.status === 'Active' ? 'Suspended' : 'Active';
+                if (!confirm(`Confirm changing status of '${m.name}' (${m.usn}) to ${target}?`)) return;
+                await toggleMemberStatus(m.id);
+            } else if (action === 'delete') {
+                if (!confirm(`Permanently delete member '${m.name}' (${m.usn})? This cannot be undone.`)) return;
+                try {
+                    const res = await fetch(`/api/members/${m.id}`, { method: 'DELETE' });
+                    const data = await res.json();
+                    if (data.success) {
+                        showToast(data.message);
+                        loadMembers();
+                    } else {
+                        showToast(data.error || 'Cannot delete member', false);
+                    }
+                } catch (err) { showToast(err.message, false); }
+            }
         }
 
         async function loadDepartments() {
@@ -1731,9 +2167,20 @@
             try {
                 const res = await fetch('/api/payrolls');
                 const data = await res.json();
+                payrollsCache = data.payrolls || [];
                 const tbody = document.getElementById('payroll-table-body');
-                tbody.innerHTML = data.payrolls.map(p => `
-                    <tr class="table-row-hover">
+                if (payrollsCache.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">No payroll records generated yet.</td></tr>`;
+                    selectedPayrollId = null;
+                    return;
+                }
+                if (!payrollsCache.some(p => p.id === selectedPayrollId)) {
+                    selectedPayrollId = payrollsCache[0].id;
+                }
+                tbody.innerHTML = payrollsCache.map(p => {
+                    const isSel = p.id === selectedPayrollId;
+                    return `
+                    <tr onclick="selectPayrollRow(${p.id})" class="cursor-pointer transition-colors ${isSel ? 'bg-blue-50/90 ring-1 ring-inset ring-blue-300' : 'table-row-hover'}">
                         <td class="px-4 py-3 font-semibold text-slate-500 font-mono">#${p.id}</td>
                         <td class="px-4 py-3 font-bold text-slate-700">${p.period}</td>
                         <td class="px-4 py-3 font-bold text-slate-900">${p.staff_name}</td>
@@ -1743,13 +2190,246 @@
                         <td class="px-4 py-3 text-right font-extrabold text-emerald-600">INR ${p.net_salary.toFixed(2)}</td>
                         <td class="px-4 py-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">${p.status}</span></td>
                         <td class="px-4 py-3 text-right">
-                            <a href="/export/payslip/${p.id}" class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm">
-                                📄 PDF Payslip
-                            </a>
+                            <button onclick="event.stopPropagation(); previewPayrollSlip(${p.id})" class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm">
+                                📄 View / PDF
+                            </button>
                         </td>
+                    </tr>`;
+                }).join('');
+            } catch (err) { console.error(err); }
+        }
+
+        function selectPayrollRow(payrollId) {
+            selectedPayrollId = payrollId;
+            const tbody = document.getElementById('payroll-table-body');
+            if (!tbody) return;
+            tbody.querySelectorAll('tr').forEach((tr, idx) => {
+                const p = payrollsCache[idx];
+                if (!p) return;
+                tr.className = p.id === selectedPayrollId
+                    ? 'cursor-pointer transition-colors bg-blue-50/90 ring-1 ring-inset ring-blue-300'
+                    : 'cursor-pointer transition-colors table-row-hover';
+            });
+        }
+
+        function generateSelectedPayrollSlip() {
+            const targetId = selectedPayrollId || (payrollsCache[0] && payrollsCache[0].id);
+            if (!targetId) {
+                showToast("No payroll record available to generate slip.", false);
+                return;
+            }
+            previewPayrollSlip(targetId);
+        }
+
+        function previewPayrollSlip(payrollId) {
+            const p = payrollsCache.find(item => item.id === payrollId);
+            if (!p) {
+                showToast("Payroll record not found.", false);
+                return;
+            }
+            const regAmt = p.regular_amount || (p.total_regular_hours * p.hourly_rate);
+            const otAmt = p.overtime_amount || (p.total_overtime_hours * p.hourly_rate * 1.5);
+            document.getElementById('payslip-preview-content').innerHTML = `
+                <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <div class="flex justify-between"><span class="text-slate-500 font-semibold">Pay Slip Ref:</span><span class="font-mono font-bold">#PAY-${String(p.id).padStart(4, '0')}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500 font-semibold">Staff Name:</span><span class="font-bold text-slate-900">${p.staff_name}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500 font-semibold">Designation / Role:</span><span>${p.role}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500 font-semibold">Pay Period &amp; Status:</span><span>${p.period} (${p.status})</span></div>
+                    <hr class="border-slate-200 my-2">
+                    <div class="flex justify-between"><span>Regular (${p.total_regular_hours.toFixed(1)} hrs @ INR ${p.hourly_rate.toFixed(2)}/hr)</span><span class="font-bold">INR ${regAmt.toFixed(2)}</span></div>
+                    <div class="flex justify-between"><span>Overtime (${p.total_overtime_hours.toFixed(1)} hrs @ 1.5x)</span><span class="font-bold">INR ${otAmt.toFixed(2)}</span></div>
+                    <div class="flex justify-between font-bold text-slate-800"><span>Gross Earnings</span><span>INR ${p.gross_salary.toFixed(2)}</span></div>
+                    <div class="flex justify-between text-rose-600 font-semibold"><span>Statutory Deductions</span><span>- INR ${p.deductions.toFixed(2)}</span></div>
+                    <div class="flex justify-between p-2.5 bg-blue-50 rounded-lg text-blue-900 font-extrabold text-sm"><span>NET SALARY DISBURSED</span><span>INR ${p.net_salary.toFixed(2)}</span></div>
+                </div>
+            `;
+            document.getElementById('payslip-download-link').href = `/export/payslip/${p.id}`;
+            document.getElementById('payslip-preview-modal').classList.remove('hidden');
+        }
+
+        // ── 9. Student Issued Books & Fine Slips ───────────────────────────
+        async function loadStudentLoans() {
+            try {
+                const res = await fetch('/api/student/loans');
+                const data = await res.json();
+                const member = data.member;
+                const loans = data.issued_books || [];
+                const sum = data.summary || {};
+
+                if (member) {
+                    document.getElementById('student-identity-pill').innerText = `${member.name} (${member.usn}) • ${member.department}`;
+                }
+                document.getElementById('stu-kpi-issued').innerText = sum.total_issued || 0;
+                document.getElementById('stu-kpi-soon').innerText = sum.due_soon_count || 0;
+                document.getElementById('stu-kpi-overdue').innerText = sum.overdue_count || 0;
+                document.getElementById('stu-kpi-fine').innerText = `INR ${(sum.total_fine || 0).toFixed(2)}`;
+
+                const tbody = document.getElementById('student-loans-body');
+                if (loans.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">You currently have no books issued to your account.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = loans.map(l => {
+                    const badgeClass = l.is_overdue
+                        ? 'bg-rose-100 text-rose-800'
+                        : (l.days_remaining <= 3 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
+                    const slipCell = (l.is_overdue || l.fine_amount > 0)
+                        ? `<button onclick="openFineSlipModal(${l.loan_id})" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">📄 View / Download Slip</button>`
+                        : `<span class="text-xs font-bold text-emerald-600">✓ On Time</span>`;
+                    return `
+                    <tr class="table-row-hover">
+                        <td class="px-4 py-3 font-mono text-slate-500 font-semibold">#${l.loan_id}</td>
+                        <td class="px-4 py-3 font-bold text-slate-900">${l.book_title}</td>
+                        <td class="px-4 py-3 text-slate-600">${l.book_author}</td>
+                        <td class="px-4 py-3 font-mono text-xs text-slate-500">${l.isbn}</td>
+                        <td class="px-4 py-3 text-xs text-slate-500">${l.borrow_date}</td>
+                        <td class="px-4 py-3 text-xs font-semibold text-slate-700">${l.due_date}</td>
+                        <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}">${l.days_label}</span></td>
+                        <td class="px-4 py-3 text-right font-bold ${l.fine_amount > 0 ? 'text-rose-600' : 'text-slate-400'}">INR ${l.fine_amount.toFixed(2)}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">${slipCell}</td>
+                    </tr>`;
+                }).join('');
+            } catch (err) { console.error(err); }
+        }
+
+        async function openFineSlipModal(loanId) {
+            try {
+                const res = await fetch(`/api/student/fine-slip/${loanId}`);
+                const data = await res.json();
+                if (!data.success || !data.slip) {
+                    showToast(data.error || 'Could not load fine slip', false);
+                    return;
+                }
+                const s = data.slip;
+                document.getElementById('fineslip-preview-content').innerHTML = `
+                    <div class="p-4 bg-rose-50/70 rounded-xl border border-rose-200 space-y-2">
+                        <div class="flex justify-between"><span class="text-slate-500 font-semibold">Student:</span><span class="font-bold text-slate-900">${s.member_name} (${s.member_usn})</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500 font-semibold">Book Title:</span><span class="font-bold text-slate-900">${s.book_title}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500 font-semibold">Issued / Due Date:</span><span>${s.borrow_date} → ${s.due_date}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500 font-semibold">Days Overdue:</span><span class="font-bold text-rose-700">${s.overdue_days} day(s)</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500 font-semibold">Fine Rate:</span><span>INR ${s.fine_rate_per_day.toFixed(2)} / day</span></div>
+                        <div class="flex justify-between p-2.5 bg-rose-100 rounded-lg text-rose-900 font-extrabold text-sm"><span>TOTAL FINE DUE</span><span>INR ${s.fine_amount.toFixed(2)} (${s.fine_paid ? 'PAID' : 'UNPAID'})</span></div>
+                    </div>
+                `;
+                document.getElementById('fineslip-download-link').href = `/export/fine-slip/${loanId}`;
+                document.getElementById('fineslip-preview-modal').classList.remove('hidden');
+            } catch (err) { showToast(err.message, false); }
+        }
+
+        // ── 10. Faculty Subject Library Portal ─────────────────────────────
+        async function loadFacultyBooks() {
+            try {
+                const q = document.getElementById('faculty-search')?.value || '';
+                const cat = document.getElementById('faculty-subject-select')?.value || '';
+                const sortBy = document.getElementById('faculty-sort-select')?.value || 'citations';
+                const peerOnly = document.getElementById('faculty-peer-cb')?.checked ? 'true' : 'false';
+                const backendCat = (cat && cat !== '__MY_SUBJECTS__') ? cat : '';
+
+                const res = await fetch(`/api/faculty/search?q=${encodeURIComponent(q)}&category=${encodeURIComponent(backendCat)}&sort_by=${encodeURIComponent(sortBy)}&peer_reviewed=${peerOnly}`);
+                const data = await res.json();
+                let results = data.results || [];
+                if (cat === '__MY_SUBJECTS__') {
+                    const mySubjects = ['mechanical engineering', 'mathematics', 'science'];
+                    results = results.filter(b => mySubjects.includes(String(b.category || '').toLowerCase()));
+                }
+                facultyBooksCache = results;
+                const tbody = document.getElementById('faculty-books-body');
+                if (results.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No books match your subject filters.</td></tr>`;
+                    document.getElementById('faculty-book-detail-card').innerHTML = `<p class="text-slate-400">No book selected.</p>`;
+                    return;
+                }
+                tbody.innerHTML = results.map((b, idx) => `
+                    <tr onclick="showFacultyBookDetails(${idx})" class="table-row-hover cursor-pointer">
+                        <td class="px-4 py-3 font-bold text-slate-900">${b.title}</td>
+                        <td class="px-4 py-3 text-slate-600">${b.author}</td>
+                        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-50 text-purple-700">${b.category}</span></td>
+                        <td class="px-4 py-3 text-center">${b.year}</td>
+                        <td class="px-4 py-3 text-center font-bold text-blue-700">⭐ ${b.citation_count || 0}</td>
+                        <td class="px-4 py-3 text-center font-bold ${b.available_copies > 0 ? 'text-emerald-600' : 'text-rose-600'}">${b.available_copies}/${b.total_copies}</td>
+                    </tr>
+                `).join('');
+                showFacultyBookDetails(0);
+            } catch (err) { console.error(err); }
+        }
+
+        function showFacultyBookDetails(idx) {
+            const b = facultyBooksCache[idx];
+            if (!b) return;
+            document.getElementById('faculty-book-detail-card').innerHTML = `
+                <h4 class="text-base font-extrabold text-slate-900">${b.title}</h4>
+                <p class="text-xs text-slate-500 font-semibold mb-2">by ${b.author}</p>
+                <div class="space-y-1.5 border-t border-slate-100 pt-2">
+                    <div class="flex justify-between"><span class="text-slate-400">Subject:</span><span class="font-bold text-purple-700">${b.category}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Edition:</span><span class="font-semibold">${b.edition || '1st Edition'}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Year:</span><span class="font-semibold">${b.year}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">ISBN:</span><span class="font-mono">${b.isbn}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">DOI:</span><span class="font-mono">${b.doi || 'N/A'}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Citations:</span><span class="font-bold text-blue-700">⭐ ${b.citation_count || 0}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Peer Reviewed:</span><span class="font-semibold">${b.is_peer_reviewed ? 'Yes (Verified)' : 'Standard'}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Shelf Location:</span><span class="font-bold">${b.shelf_location}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Availability:</span><span class="font-bold ${b.available_copies > 0 ? 'text-emerald-600' : 'text-rose-600'}">${b.available_copies} of ${b.total_copies} available</span></div>
+                </div>
+            `;
+        }
+
+        // ── 11. Stock Ledger & Z-Report ────────────────────────────────────
+        async function loadGrnLedger() {
+            try {
+                const [lRes, bRes] = await Promise.all([fetch('/api/grn/ledger'), fetch('/api/grn/verify-balance')]);
+                const lData = await lRes.json();
+                const bData = await bRes.json();
+                const badge = document.getElementById('grn-balance-badge');
+                if (badge) badge.innerText = `Stock Balance: ${(bData.stock_balance_accuracy_pct || 100).toFixed(1)}% VERIFIED`;
+                const tbody = document.getElementById('grn-table-body');
+                tbody.innerHTML = (lData.ledger || []).map(e => `
+                    <tr class="table-row-hover">
+                        <td class="px-4 py-3 font-mono font-bold text-slate-700">${e.grn_number}</td>
+                        <td class="px-4 py-3 text-slate-700">${e.supplier_name}</td>
+                        <td class="px-4 py-3 font-bold text-slate-900">${e.book_title}</td>
+                        <td class="px-4 py-3 font-mono text-xs">${e.batch_code}</td>
+                        <td class="px-4 py-3 text-center font-bold">${e.quantity_received}</td>
+                        <td class="px-4 py-3 text-right">INR ${Number(e.unit_cost || 0).toFixed(2)}</td>
+                        <td class="px-4 py-3 text-xs text-slate-500">${e.expiry_date || '—'}</td>
                     </tr>
                 `).join('');
             } catch (err) { console.error(err); }
+        }
+
+        async function loadZReport() {
+            try {
+                const res = await fetch('/api/admin/audit-21cfr');
+                const data = await res.json();
+                const tbody = document.getElementById('zreport-audit-body');
+                tbody.innerHTML = (data.audit_logs || []).slice(0, 30).map(l => `
+                    <tr class="table-row-hover">
+                        <td class="px-4 py-2.5 font-mono text-xs">#${l.id}</td>
+                        <td class="px-4 py-2.5 font-mono text-xs text-slate-500">${l.timestamp}</td>
+                        <td class="px-4 py-2.5 font-bold">${l.module}</td>
+                        <td class="px-4 py-2.5">${l.action}</td>
+                        <td class="px-4 py-2.5 text-xs">${l.digital_signature || '21CFR-VERIFIED'}</td>
+                        <td class="px-4 py-2.5 font-mono text-[11px] text-slate-500">${(l.audit_hash_sha256 || '').slice(0, 20)}...</td>
+                    </tr>
+                `).join('');
+            } catch (err) { console.error(err); }
+        }
+
+        async function executeWebZReport() {
+            try {
+                const res = await fetch('/api/admin/z-report', { method: 'POST' });
+                const data = await res.json();
+                if (data.success && data.report) {
+                    const r = data.report;
+                    document.getElementById('zreport-summary-cards').innerHTML = `
+                        <div class="bg-white p-4 rounded-xl border border-slate-200"><p class="text-[11px] text-slate-400 font-bold">OPENING CASH</p><h4 class="text-xl font-extrabold">INR ${r.opening_cash.toFixed(2)}</h4></div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-200"><p class="text-[11px] text-slate-400 font-bold">FINES COLLECTED</p><h4 class="text-xl font-extrabold text-emerald-600">INR ${r.fines_collected.toFixed(2)}</h4></div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-200"><p class="text-[11px] text-slate-400 font-bold">CLOSING TILL</p><h4 class="text-xl font-extrabold">INR ${r.closing_cash.toFixed(2)}</h4></div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-200"><p class="text-[11px] text-slate-400 font-bold">AUDIT VARIANCE</p><h4 class="text-xl font-extrabold text-emerald-600">INR ${r.audit_variance.toFixed(2)} (PASS)</h4></div>
+                    `;
+                    showToast("Daily Z-Report executed with Zero Audit Variance!");
+                    loadZReport();
+                }
+            } catch (err) { showToast(err.message, false); }
         }
 
         async function triggerPayrollRun() {

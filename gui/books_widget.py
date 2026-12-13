@@ -17,18 +17,17 @@ from PySide6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QHeaderView, QLineEdit,
     QComboBox, QDialog, QFormLayout, QSpinBox, QCheckBox,
     QMessageBox, QFrame, QDialogButtonBox, QTextEdit, QAbstractItemView,
-    QTabWidget,
+    QTabWidget, QMenu, QGridLayout,
 )
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QColor, QFont
+from PySide6.QtGui import QColor, QFont, QAction
 
 from services.library_service import (
     get_all_books, get_book_categories, add_book, update_book,
     delete_book, get_book_by_id, issue_book, return_book,
-    mark_fine_paid, refresh_overdue_statuses,
+    mark_fine_paid, get_dashboard_kpis,
 )
 from services.search_service import search_books, search_loans
-from services.report_service import generate_catalog_excel
 from services.logger_service import get_logger
 from gui.issue_widget import IssueBookDialog
 
@@ -276,40 +275,56 @@ class BooksWidget(QWidget):
         # ── Header ────────────────────────────────────────────────────────────
         hdr = QHBoxLayout()
         tb = QVBoxLayout(); tb.setSpacing(2)
-        t = QLabel("Catalog & Circulation Hub")
+        t = QLabel("Catalog & Circulation Workspace")
         t.setStyleSheet("font-size:22px;font-weight:800;color:#0F172A;")
-        s = QLabel("Unified Book Acquisition (+ Add Book), Catalog Management & Circulation Bay (Issue & Return)")
+        s = QLabel("Unified textbook acquisition, inventory governance, and book issue/return circulation")
         s.setStyleSheet("font-size:13px;color:#64748B;")
         tb.addWidget(t); tb.addWidget(s)
         hdr.addLayout(tb); hdr.addStretch()
 
-        self.add_btn        = QPushButton("+ Add New Book");     self.add_btn.setStyleSheet(_BTN_SUCCESS)
-        self.issue_btn      = QPushButton("+ Issue Book");        self.issue_btn.setStyleSheet(_BTN_PRIMARY)
-        self.scan_overdue_btn = QPushButton("⚡ Scan Overdue");   self.scan_overdue_btn.setStyleSheet(_BTN_WARN)
-        self.export_btn     = QPushButton("Export Excel");       self.export_btn.setStyleSheet(_BTN_DARK)
-        self.refresh_btn    = QPushButton("Refresh");            self.refresh_btn.setStyleSheet("padding:8px 14px;border-radius:6px;")
+        # Primary Unified Action Bar (No Scan Overdue, Export Excel, or Refresh)
+        self.add_btn = QPushButton("➕ Add New Book")
+        self.add_btn.setStyleSheet(_BTN_SUCCESS)
+        self.add_btn.setToolTip("Add a new book title to the library catalog")
+
+        self.issue_btn = QPushButton("📖 Issue Book")
+        self.issue_btn.setStyleSheet(_BTN_PRIMARY)
+        self.issue_btn.setToolTip("Issue a book to a member (pre-selects highlighted row if chosen, or pick inside modal)")
 
         hdr.addWidget(self.add_btn)
         hdr.addWidget(self.issue_btn)
-        hdr.addWidget(self.scan_overdue_btn)
-        hdr.addWidget(self.export_btn)
-        hdr.addWidget(self.refresh_btn)
         root.addLayout(hdr)
+
+        # ── Inventory & Circulation KPI Strip ─────────────────────────────────
+        kpi_strip = QHBoxLayout(); kpi_strip.setSpacing(12)
+        self.kpi_titles = self._make_kpi_pill("Catalog Titles", "0", "#2563EB")
+        self.kpi_avail  = self._make_kpi_pill("Available Copies", "0", "#10B981")
+        self.kpi_active = self._make_kpi_pill("Active Loans", "0", "#6366F1")
+        self.kpi_over   = self._make_kpi_pill("Overdue Loans", "0", "#EF4444")
+        kpi_strip.addWidget(self.kpi_titles)
+        kpi_strip.addWidget(self.kpi_avail)
+        kpi_strip.addWidget(self.kpi_active)
+        kpi_strip.addWidget(self.kpi_over)
+        root.addLayout(kpi_strip)
 
         # ── Unified Tabs ───────────────────────────────────────────────────────
         self.hub_tabs = QTabWidget()
-        self.hub_tabs.setStyleSheet("QTabBar::tab { padding: 9px 22px; font-weight: 700; font-size: 13px; }")
+        self.hub_tabs.setStyleSheet("""
+            QTabWidget::pane { border: 1px solid #E2E8F0; border-radius: 10px; background: #FFFFFF; padding: 12px; }
+            QTabBar::tab { padding: 9px 22px; font-weight: 700; font-size: 13px; color: #64748B; border-bottom: 2px solid transparent; }
+            QTabBar::tab:selected { color: #2563EB; border-bottom: 2px solid #2563EB; }
+        """)
 
         # 1. CATALOG TAB
         catalog_tab = QWidget()
         c_layout = QVBoxLayout(catalog_tab)
-        c_layout.setContentsMargins(0, 10, 0, 0)
+        c_layout.setContentsMargins(0, 6, 0, 0)
         c_layout.setSpacing(10)
 
-        # Search + Filter bar
+        # Search + Filter bar + Grouped Manage Control
         fbar = QHBoxLayout(); fbar.setSpacing(10)
         self.search_box = QLineEdit()
-        self.search_box.setPlaceholderText("Search catalog by Title, Author, ISBN or Category...")
+        self.search_box.setPlaceholderText("🔍 Filter catalog by Title, Author, ISBN or Category...")
         self.search_box.setStyleSheet("padding:8px 12px;border-radius:6px;border:1.5px solid #E2E8F0;font-size:13px;")
         self.search_box.textChanged.connect(self._schedule_search)
         fbar.addWidget(self.search_box, 4)
@@ -324,9 +339,30 @@ class BooksWidget(QWidget):
         self.avail_combo.currentIndexChanged.connect(self._do_search)
         fbar.addWidget(self.avail_combo, 2)
 
-        self.kpi_lbl = QLabel("Search: —")
-        self.kpi_lbl.setStyleSheet("color:#64748B;font-size:12px;padding-left:8px;")
-        fbar.addWidget(self.kpi_lbl)
+        # Grouped Action Control/Menu merging Edit, Delete, and Toggle Defect
+        self.manage_btn = QPushButton("⚙️ Manage Selected ▾")
+        self.manage_btn.setStyleSheet(
+            "background-color:#0F172A;color:#FFFFFF;font-weight:700;padding:8px 16px;border-radius:6px;border:none;"
+        )
+        self.manage_btn.setToolTip("Edit details, toggle defect status, or delete the selected book")
+        self.manage_menu = QMenu(self)
+        self.manage_menu.setStyleSheet("""
+            QMenu { background-color:#FFFFFF; border:1px solid #CBD5E1; border-radius:8px; padding:6px; }
+            QMenu::item { padding:8px 18px; border-radius:4px; font-weight:600; color:#0F172A; }
+            QMenu::item:selected { background-color:#EFF6FF; color:#2563EB; }
+        """)
+        act_edit = QAction("✏️  Edit Selected Book", self)
+        act_defect = QAction("⚠️  Toggle Defect Status", self)
+        act_delete = QAction("🗑️  Delete Selected Book", self)
+        act_edit.triggered.connect(self._edit_selected)
+        act_defect.triggered.connect(self._toggle_defect)
+        act_delete.triggered.connect(self._delete_selected)
+        self.manage_menu.addAction(act_edit)
+        self.manage_menu.addAction(act_defect)
+        self.manage_menu.addSeparator()
+        self.manage_menu.addAction(act_delete)
+        self.manage_btn.setMenu(self.manage_menu)
+        fbar.addWidget(self.manage_btn)
         c_layout.addLayout(fbar)
 
         # Catalog Books Table
@@ -338,28 +374,22 @@ class BooksWidget(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeToContents)
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.setSortingEnabled(True)
         self.table.doubleClicked.connect(self._edit_selected)
         c_layout.addWidget(self.table)
 
-        # Catalog Bottom Action Bar
+        # Catalog Status Footer
         bbar = QHBoxLayout(); bbar.setSpacing(10)
-        self.count_lbl   = QLabel("0 books")
-        self.count_lbl.setStyleSheet("color:#64748B;font-size:12px;")
+        self.count_lbl = QLabel("0 books")
+        self.count_lbl.setStyleSheet("color:#64748B;font-size:12px;font-weight:600;")
+        self.kpi_lbl = QLabel("Search: —")
+        self.kpi_lbl.setStyleSheet("color:#64748B;font-size:12px;")
         bbar.addWidget(self.count_lbl)
         bbar.addStretch()
-
-        self.issue_selected_btn = QPushButton("⚡ Issue Selected Book")
-        self.issue_selected_btn.setStyleSheet("background-color:#059669;color:#fff;font-weight:700;padding:8px 16px;border-radius:6px;border:none;")
-        self.edit_btn   = QPushButton("Edit Selected");   self.edit_btn.setStyleSheet(_BTN_PRIMARY)
-        self.delete_btn = QPushButton("Delete Selected"); self.delete_btn.setStyleSheet(_BTN_DANGER)
-        self.defect_btn = QPushButton("Toggle Defect");   self.defect_btn.setStyleSheet(_BTN_WARN)
-        bbar.addWidget(self.issue_selected_btn)
-        bbar.addWidget(self.edit_btn)
-        bbar.addWidget(self.delete_btn)
-        bbar.addWidget(self.defect_btn)
+        bbar.addWidget(self.kpi_lbl)
         c_layout.addLayout(bbar)
 
         self.hub_tabs.addTab(catalog_tab, "📚 Book Catalog & Acquisition")
@@ -367,13 +397,13 @@ class BooksWidget(QWidget):
         # 2. CIRCULATION TAB
         loans_tab = QWidget()
         l_layout = QVBoxLayout(loans_tab)
-        l_layout.setContentsMargins(0, 10, 0, 0)
+        l_layout.setContentsMargins(0, 6, 0, 0)
         l_layout.setSpacing(10)
 
         # Circulation Search Bar
         lfbar = QHBoxLayout(); lfbar.setSpacing(10)
         self.loan_search_box = QLineEdit()
-        self.loan_search_box.setPlaceholderText("Search active loans by book title, member name or USN...")
+        self.loan_search_box.setPlaceholderText("🔍 Search active loans by book title, member name or USN...")
         self.loan_search_box.setStyleSheet("padding:8px 12px;border-radius:6px;border:1.5px solid #E2E8F0;font-size:13px;")
         self.loan_search_box.textChanged.connect(lambda: self._loan_search_timer.start(250))
         lfbar.addWidget(self.loan_search_box, 4)
@@ -392,6 +422,7 @@ class BooksWidget(QWidget):
         self.loans_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         self.loans_table.verticalHeader().setVisible(False)
         self.loans_table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.loans_table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.loans_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.loans_table.setAlternatingRowColors(True)
         self.loans_table.doubleClicked.connect(self._return_selected_loan)
@@ -400,43 +431,52 @@ class BooksWidget(QWidget):
         # Loans Bottom Bar
         lbbar = QHBoxLayout(); lbbar.setSpacing(10)
         self.loans_count_lbl = QLabel("0 active circulation records")
-        self.loans_count_lbl.setStyleSheet("color:#64748B;font-size:12px;")
+        self.loans_count_lbl.setStyleSheet("color:#64748B;font-size:12px;font-weight:600;")
         lbbar.addWidget(self.loans_count_lbl)
         lbbar.addStretch()
 
-        self.return_btn = QPushButton("Return Selected Book")
+        self.return_btn = QPushButton("↩️ Return Selected Book")
         self.return_btn.setStyleSheet(_BTN_SUCCESS)
-        self.pay_fine_btn = QPushButton("Pay Outstanding Fine")
+        self.return_btn.setToolTip("Process return for the highlighted loan and calculate any overdue fine")
+        self.pay_fine_btn = QPushButton("💳 Collect Fine")
         self.pay_fine_btn.setStyleSheet(_BTN_WARN)
-        self.circulation_issue_btn = QPushButton("+ Issue Book")
-        self.circulation_issue_btn.setStyleSheet(_BTN_PRIMARY)
+        self.pay_fine_btn.setToolTip("Mark outstanding fine as paid for selected loan")
 
         lbbar.addWidget(self.return_btn)
         lbbar.addWidget(self.pay_fine_btn)
-        lbbar.addWidget(self.circulation_issue_btn)
         l_layout.addLayout(lbbar)
 
-        self.hub_tabs.addTab(loans_tab, "🔄 Active Loans & Circulation Desk")
+        self.hub_tabs.addTab(loans_tab, "🔄 Active Loans & Returns")
         root.addWidget(self.hub_tabs)
 
         # Connections
         self.add_btn.clicked.connect(self._add_book)
-        self.issue_btn.clicked.connect(lambda: self._issue_book_workflow())
-        self.circulation_issue_btn.clicked.connect(lambda: self._issue_book_workflow())
-        self.issue_selected_btn.clicked.connect(self._issue_selected_book)
+        self.issue_btn.clicked.connect(self._unified_issue_workflow)
         self.return_btn.clicked.connect(self._return_selected_loan)
         self.pay_fine_btn.clicked.connect(self._pay_selected_fine)
-        self.scan_overdue_btn.clicked.connect(self._scan_overdue)
-        self.edit_btn.clicked.connect(self._edit_selected)
-        self.delete_btn.clicked.connect(self._delete_selected)
-        self.defect_btn.clicked.connect(self._toggle_defect)
-        self.export_btn.clicked.connect(self._export)
-        self.refresh_btn.clicked.connect(self.refresh_data)
+
+    def _make_kpi_pill(self, label: str, val: str, accent: str) -> QFrame:
+        card = QFrame()
+        card.setStyleSheet(
+            f"QFrame {{ background:#FFFFFF; border:1px solid #E2E8F0; border-left:4px solid {accent}; "
+            f"border-radius:8px; padding:8px 12px; }}"
+        )
+        lay = QVBoxLayout(card)
+        lay.setContentsMargins(6, 4, 6, 4)
+        lay.setSpacing(2)
+        tl = QLabel(label.upper())
+        tl.setStyleSheet("color:#64748B;font-size:10px;font-weight:700;letter-spacing:0.5px;")
+        vl = QLabel(val)
+        vl.setStyleSheet("color:#0F172A;font-size:18px;font-weight:800;")
+        lay.addWidget(tl)
+        lay.addWidget(vl)
+        card._val_lbl = vl
+        return card
 
     # ── Data operations ───────────────────────────────────────────────────────
 
     def refresh_data(self):
-        """Reload categories, books catalog, and active circulation loans."""
+        """Reload categories, KPI summary, books catalog, and active circulation loans."""
         cats = get_book_categories()
         cur = self.cat_combo.currentData()
         self.cat_combo.blockSignals(True)
@@ -447,6 +487,14 @@ class BooksWidget(QWidget):
         idx = self.cat_combo.findData(cur)
         self.cat_combo.setCurrentIndex(max(0, idx))
         self.cat_combo.blockSignals(False)
+
+        kpis = get_dashboard_kpis()
+        if hasattr(self, "kpi_titles"):
+            self.kpi_titles._val_lbl.setText(str(kpis.get("total_books", 0)))
+            self.kpi_avail._val_lbl.setText(str(kpis.get("available_copies", 0)))
+            self.kpi_active._val_lbl.setText(str(kpis.get("active_loans", 0)))
+            self.kpi_over._val_lbl.setText(str(kpis.get("overdue_loans", 0)))
+
         self._do_search()
         self._refresh_loans()
 
@@ -611,14 +659,6 @@ class BooksWidget(QWidget):
         else:
             QMessageBox.critical(self, "Error", msg)
 
-    def _export(self):
-        try:
-            path = generate_catalog_excel()
-            QMessageBox.information(self, "Export Complete",
-                                    f"Catalog exported to Excel successfully:\n\n{path}")
-        except Exception as e:
-            QMessageBox.critical(self, "Export Failed", str(e))
-
     # ── Unified Circulation Operations ────────────────────────────────────────
 
     def _refresh_loans(self):
@@ -662,17 +702,34 @@ class BooksWidget(QWidget):
         if hasattr(self, "loans_count_lbl"):
             self.loans_count_lbl.setText(f"{len(loans)} circulation loan records")
 
+    def _unified_issue_workflow(self):
+        """
+        Unified Issue Book workflow:
+        If a book row is selected in the catalog table, pre-selects that book inside
+        IssueBookDialog; otherwise opens IssueBookDialog to pick any available book.
+        """
+        preselected_book_id = None
+        row = self.table.currentRow() if hasattr(self, "table") else -1
+        if row >= 0 and self.table.item(row, 0):
+            try:
+                preselected_book_id = int(self.table.item(row, 0).text())
+            except Exception:
+                preselected_book_id = None
+        self._issue_book_workflow(preselected_book_id=preselected_book_id)
+
     def _issue_book_workflow(self, preselected_book_id: int = None):
         """Unified Book Issuance dialog accessible directly from Catalog Hub."""
         dlg = IssueBookDialog(
-            processed_by=self.current_user.get("username", "admin"),
+            processed_by=self.current_user.get("username", "rahul_catalog"),
             parent=self,
         )
         if preselected_book_id is not None:
-            dlg.selected_book_id = preselected_book_id
             book_d = get_book_by_id(preselected_book_id)
-            if book_d:
-                dlg.book_info_lbl.setText(f"Selected: {book_d['title']} by {book_d['author']} ({book_d['available_copies']} copies available)")
+            if book_d and book_d.get("available_copies", 0) > 0:
+                dlg.selected_book_id = preselected_book_id
+                dlg.book_info_lbl.setText(
+                    f"Pre-selected: {book_d['title']} by {book_d['author']} ({book_d['available_copies']} copies available)"
+                )
                 dlg.book_info_lbl.setStyleSheet("color:#2563EB;font-weight:600;font-size:12px;")
 
         if dlg.exec() != QDialog.Accepted:
@@ -681,23 +738,15 @@ class BooksWidget(QWidget):
         ok, loan_d, msg = issue_book(
             book_id=dlg.selected_book_id,
             member_id=dlg.selected_member_id,
-            processed_by=self.current_user.get("username", "admin"),
+            processed_by=self.current_user.get("username", "rahul_catalog"),
         )
         if ok:
             QMessageBox.information(self, "Book Issued", msg)
             self.refresh_data()
             if hasattr(self, "hub_tabs"):
-                self.hub_tabs.setCurrentIndex(1)  # switch to Loans tab to see the new active loan
+                self.hub_tabs.setCurrentIndex(1)
         else:
             QMessageBox.critical(self, "Issue Failed", msg)
-
-    def _issue_selected_book(self):
-        """Issues the currently highlighted book in the catalog table."""
-        book_id = self._selected_book_id()
-        if book_id is None:
-            QMessageBox.warning(self, "Selection Required", "Please select a book row in the catalog table first.")
-            return
-        self._issue_book_workflow(preselected_book_id=book_id)
 
     def _return_selected_loan(self):
         """Processes return for the selected active/overdue loan."""
@@ -721,7 +770,7 @@ class BooksWidget(QWidget):
 
         ok, _, msg = return_book(
             loan_id=loan_id,
-            processed_by=self.current_user.get("username", "admin"),
+            processed_by=self.current_user.get("username", "rahul_catalog"),
             fine_paid=True,
         )
         if ok:
@@ -741,15 +790,130 @@ class BooksWidget(QWidget):
         except Exception:
             return
 
-        ok, msg = mark_fine_paid(loan_id=loan_id, processed_by=self.current_user.get("username", "admin"))
+        ok, msg = mark_fine_paid(loan_id=loan_id, processed_by=self.current_user.get("username", "rahul_catalog"))
         if ok:
             QMessageBox.information(self, "Fine Collected", msg)
             self.refresh_data()
         else:
             QMessageBox.warning(self, "Fine Payment", msg)
 
-    def _scan_overdue(self):
-        """Scans all active loans and updates overdue SLA statuses."""
-        count = refresh_overdue_statuses(processed_by=self.current_user.get("username", "admin"))
-        QMessageBox.information(self, "Overdue SLA Scan", f"Overdue SLA refresh completed.\n{count} loan(s) updated.")
+
+# ══════════════════════════════════════════════════════════════════════════════
+# CIRCULATION STAFF BOOK AVAILABILITY VIEW (Read-Only Shelf & Stock Lookup)
+# ══════════════════════════════════════════════════════════════════════════════
+class CirculationCatalogWidget(QWidget):
+    """
+    Clean, uncluttered read-only Book Availability & Shelf Locator view for Circulation Staff.
+    Contains zero catalog management, editing, deletion, defect, export, or issue controls.
+    """
+
+    COLS = ["ID", "Title", "Author(s)", "Category", "ISBN", "Avail / Total", "Shelf Location", "Availability"]
+
+    def __init__(self, current_user: dict = None, parent=None):
+        super().__init__(parent)
+        self.current_user = current_user or {}
+        self._search_timer = QTimer(self)
+        self._search_timer.setSingleShot(True)
+        self._search_timer.timeout.connect(self._do_search)
+        self._setup_ui()
         self.refresh_data()
+
+    def _setup_ui(self):
+        root = QVBoxLayout(self)
+        root.setContentsMargins(24, 20, 24, 16)
+        root.setSpacing(14)
+
+        hdr = QHBoxLayout()
+        tb = QVBoxLayout(); tb.setSpacing(2)
+        t = QLabel("📚 Shelf Locator & Book Availability")
+        t.setStyleSheet("font-size:22px;font-weight:800;color:#0F172A;")
+        s = QLabel("Read-only circulation shelf directory for verifying book availability and rack locations")
+        s.setStyleSheet("font-size:13px;color:#64748B;")
+        tb.addWidget(t); tb.addWidget(s)
+        hdr.addLayout(tb); hdr.addStretch()
+
+        badge = QLabel("🔍 Read-Only Shelf Lookup")
+        badge.setStyleSheet(
+            "background-color:#EFF6FF;color:#1D4ED8;font-weight:700;padding:6px 12px;"
+            "border-radius:6px;border:1px solid #BFDBFE;font-size:12px;"
+        )
+        hdr.addWidget(badge)
+        root.addLayout(hdr)
+
+        fbar = QHBoxLayout(); fbar.setSpacing(10)
+        self.search_box = QLineEdit()
+        self.search_box.setPlaceholderText("🔍 Search title, author, ISBN or shelf location...")
+        self.search_box.setStyleSheet("padding:8px 12px;border-radius:6px;border:1.5px solid #E2E8F0;font-size:13px;")
+        self.search_box.textChanged.connect(lambda: self._search_timer.start(250))
+        fbar.addWidget(self.search_box, 4)
+
+        self.cat_combo = QComboBox()
+        self.cat_combo.addItem("All Categories", "")
+        self.cat_combo.currentIndexChanged.connect(self._do_search)
+        fbar.addWidget(self.cat_combo, 2)
+
+        self.avail_combo = QComboBox()
+        self.avail_combo.addItems(["All Availability", "Available", "Unavailable"])
+        self.avail_combo.currentIndexChanged.connect(self._do_search)
+        fbar.addWidget(self.avail_combo, 2)
+        root.addLayout(fbar)
+
+        self.table = QTableWidget()
+        self.table.setColumnCount(len(self.COLS))
+        self.table.setHorizontalHeaderLabels(self.COLS)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        self.table.verticalHeader().setVisible(False)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.table.setAlternatingRowColors(True)
+        root.addWidget(self.table)
+
+        self.count_lbl = QLabel("0 books")
+        self.count_lbl.setStyleSheet("color:#64748B;font-size:12px;font-weight:600;")
+        root.addWidget(self.count_lbl)
+
+    def refresh_data(self):
+        cats = get_book_categories()
+        cur = self.cat_combo.currentData()
+        self.cat_combo.blockSignals(True)
+        self.cat_combo.clear()
+        self.cat_combo.addItem("All Categories", "")
+        for c in cats:
+            self.cat_combo.addItem(c, c)
+        idx = self.cat_combo.findData(cur)
+        self.cat_combo.setCurrentIndex(max(0, idx))
+        self.cat_combo.blockSignals(False)
+        self._do_search()
+
+    def _do_search(self):
+        query = self.search_box.text().strip()
+        category = self.cat_combo.currentData() or ""
+        avail_txt = self.avail_combo.currentText()
+        availability = "" if avail_txt == "All Availability" else avail_txt
+
+        res = search_books(query=query, category=category, availability=availability, page=1, page_size=500)
+        books = res.get("results", [])
+        self.table.setRowCount(len(books))
+        for row, b in enumerate(books):
+            def _it(val, align=Qt.AlignLeft):
+                item = QTableWidgetItem(str(val))
+                item.setTextAlignment(align | Qt.AlignVCenter)
+                item.setFlags(item.flags() & ~Qt.ItemIsEditable)
+                return item
+
+            avail = b.get("available_copies", 0)
+            total = b.get("total_copies", 0)
+            self.table.setItem(row, 0, _it(b["id"], Qt.AlignCenter))
+            self.table.setItem(row, 1, _it(b["title"]))
+            self.table.setItem(row, 2, _it(b["author"]))
+            self.table.setItem(row, 3, _it(b["category"]))
+            self.table.setItem(row, 4, _it(b["isbn"]))
+            self.table.setItem(row, 5, _it(f"{avail} / {total}", Qt.AlignCenter))
+            self.table.setItem(row, 6, _it(b["shelf_location"]))
+            st_item = _it("Available" if avail > 0 else "Checked Out", Qt.AlignCenter)
+            st_item.setBackground(QColor("#D1FAE5") if avail > 0 else QColor("#FEE2E2"))
+            st_item.setForeground(QColor("#065F46") if avail > 0 else QColor("#991B1B"))
+            self.table.setItem(row, 7, st_item)
+
+        self.count_lbl.setText(f"{res.get('total', 0)} catalog items • Read-only shelf availability")
