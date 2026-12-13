@@ -195,6 +195,16 @@ class IssueBookDialog(QDialog):
         except Exception:
             pass
 
+    def preselect_book(self, book_id: int) -> bool:
+        """Pre-selects a book by ID inside the dialog table and updates the status label."""
+        for row in range(self.book_table.rowCount()):
+            id_item = self.book_table.item(row, 0)
+            if id_item and id_item.text().strip() == str(book_id):
+                self.book_table.selectRow(row)
+                self._book_selected(self.book_table.model().index(row, 0))
+                return True
+        return False
+
     def _validate_and_accept(self):
         if self.selected_member_id is None:
             QMessageBox.warning(self, "Selection Required", "Please select a member.")

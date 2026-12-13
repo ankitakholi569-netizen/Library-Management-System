@@ -381,7 +381,16 @@ class BooksWidget(QWidget):
         self.table.doubleClicked.connect(self._edit_selected)
         c_layout.addWidget(self.table)
 
-        # Catalog Status Footer
+        # Catalog Status Footer & Empty State
+        self.catalog_empty_lbl = QLabel("📭 No books match your current search or filter criteria.")
+        self.catalog_empty_lbl.setAlignment(Qt.AlignCenter)
+        self.catalog_empty_lbl.setStyleSheet(
+            "background:#F8FAFC;color:#64748B;font-size:13px;font-weight:600;"
+            "padding:18px;border:1px dashed #CBD5E1;border-radius:8px;"
+        )
+        self.catalog_empty_lbl.setVisible(False)
+        c_layout.addWidget(self.catalog_empty_lbl)
+
         bbar = QHBoxLayout(); bbar.setSpacing(10)
         self.count_lbl = QLabel("0 books")
         self.count_lbl.setStyleSheet("color:#64748B;font-size:12px;font-weight:600;")
@@ -515,6 +524,8 @@ class BooksWidget(QWidget):
         )
         self._books_cache = result["results"]
         self._render_table(self._books_cache)
+        if hasattr(self, "catalog_empty_lbl"):
+            self.catalog_empty_lbl.setVisible(len(self._books_cache) == 0)
 
         ms = result["latency_ms"]
         sla = "OK" if result["sla_ok"] else "BREACH"
@@ -724,13 +735,14 @@ class BooksWidget(QWidget):
             parent=self,
         )
         if preselected_book_id is not None:
-            book_d = get_book_by_id(preselected_book_id)
-            if book_d and book_d.get("available_copies", 0) > 0:
-                dlg.selected_book_id = preselected_book_id
-                dlg.book_info_lbl.setText(
-                    f"Pre-selected: {book_d['title']} by {book_d['author']} ({book_d['available_copies']} copies available)"
-                )
-                dlg.book_info_lbl.setStyleSheet("color:#2563EB;font-weight:600;font-size:12px;")
+            if not dlg.preselect_book(preselected_book_id):
+                book_d = get_book_by_id(preselected_book_id)
+                if book_d and book_d.get("available_copies", 0) > 0:
+                    dlg.selected_book_id = preselected_book_id
+                    dlg.book_info_lbl.setText(
+                        f"Pre-selected: {book_d['title']} by {book_d['author']} ({book_d['available_copies']} copies available)"
+                    )
+                    dlg.book_info_lbl.setStyleSheet("color:#2563EB;font-weight:600;font-size:12px;")
 
         if dlg.exec() != QDialog.Accepted:
             return
@@ -865,13 +877,37 @@ class CirculationCatalogWidget(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
+        self.table.currentItemChanged.connect(self._on_book_selected)
         root.addWidget(self.table)
+
+        self.quick_detail_lbl = QLabel("Select a book row to view quick shelf & availability summary.")
+        self.quick_detail_lbl.setStyleSheet(
+            "background:#F8FAFC;color:#334155;border:1px solid #E2E8F0;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;"
+        )
+        root.addWidget(self.quick_detail_lbl)
 
         self.count_lbl = QLabel("0 books")
         self.count_lbl.setStyleSheet("color:#64748B;font-size:12px;font-weight:600;")
         root.addWidget(self.count_lbl)
+
+    def _on_book_selected(self, current, _prev):
+        if not current:
+            return
+        row = current.row()
+        try:
+            title = self.table.item(row, 1).text()
+            isbn = self.table.item(row, 4).text()
+            copies = self.table.item(row, 5).text()
+            shelf = self.table.item(row, 6).text()
+            status = self.table.item(row, 7).text()
+            self.quick_detail_lbl.setText(
+                f"📖 {title}  •  ISBN: {isbn}  •  Rack: {shelf}  •  Copies: {copies} ({status})"
+            )
+        except Exception:
+            pass
 
     def refresh_data(self):
         cats = get_book_categories()

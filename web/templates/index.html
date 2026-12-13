@@ -233,7 +233,7 @@
                             Continuous monitoring of book issue turnaround times, automated fine calculation for overdue items, real-time inventory physical inspection defect tagging, and millisecond query execution verification.
                         </p>
                     </div>
-                    <div class="flex gap-2">
+                    <div id="dashboard-admin-export-box" class="flex gap-2">
                         <a href="/export/quality-audit" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all shadow-sm">
                             Export Quality Audit (.xlsx)
                         </a>
@@ -1183,8 +1183,10 @@
             // Scope Global Quick Search & Quick Actions
             const searchWrap = document.getElementById('global-search-wrapper');
             const quickActions = document.getElementById('global-catalog-quick-actions');
+            const dashExportBox = document.getElementById('dashboard-admin-export-box');
             if (searchWrap) searchWrap.classList.toggle('hidden', currentRole === 'student');
             if (quickActions) quickActions.classList.toggle('hidden', currentRole !== 'catalog');
+            if (dashExportBox) dashExportBox.classList.toggle('hidden', currentRole !== 'admin');
 
             // Configure Catalog Section Mode (Catalog Manager vs Circulation Staff Read-Only View)
             const isCirc = currentRole === 'circulation';
@@ -2265,6 +2267,10 @@
                 document.getElementById('stu-kpi-fine').innerText = `INR ${(sum.total_fine || 0).toFixed(2)}`;
 
                 const tbody = document.getElementById('student-loans-body');
+                if (!data.success) {
+                    tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-rose-600 font-semibold">Failed to load issued books: ${data.error || 'Unknown error'}</td></tr>`;
+                    return;
+                }
                 if (loans.length === 0) {
                     tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">You currently have no books issued to your account.</td></tr>`;
                     return;

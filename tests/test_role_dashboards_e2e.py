@@ -51,6 +51,14 @@ def test_catalog_manager_decluttered_workspace():
     assert any("Defect" in t for t in action_texts)
     assert any("Delete" in t for t in action_texts)
 
+    # Verify IssueBookDialog preselection highlights the book inside the dialog
+    from gui.issue_widget import IssueBookDialog
+    dlg = IssueBookDialog(processed_by="rahul_catalog")
+    if dlg.book_table.rowCount() > 0:
+        first_bid = int(dlg.book_table.item(0, 0).text())
+        assert dlg.preselect_book(first_bid) is True
+        assert dlg.selected_book_id == first_bid
+
 
 def test_admin_member_directory_and_payroll_fixes():
     """Requirement 2: Admin Member Directory top-bar alignment & Payroll Audit Excel / Exact Slip."""
